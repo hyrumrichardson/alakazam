@@ -4,6 +4,9 @@
 import type { SectionKey } from '../../../domain/deck.ts';
 import type { DropSource } from '../../../domain/deck-drop.ts';
 
+/** What a tab at the top of the deck leads to: a section, the chosen champion or the stats. */
+export type DeckTab = SectionKey | 'champion' | 'stats';
+
 export interface ViewerActions {
 	changeQty(section: SectionKey, slug: string, delta: number, from: HTMLElement): void;
 	removeRow(section: SectionKey, slug: string): void;
@@ -18,5 +21,5 @@ export interface ViewerActions {
 	dropChampion(slug: string, zone: HTMLElement): void;
 	toggleChampionPicking(): void;
 	setRuneRatio(domain: string, target: number): void;
-	focusSection(section: SectionKey): void;
+	focusSection(tab: DeckTab): void;
 }

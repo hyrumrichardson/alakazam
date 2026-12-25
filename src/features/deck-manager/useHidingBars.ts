@@ -43,6 +43,8 @@ export function useHidingBars(appRef: RefObject<HTMLElement | null>, enabled: bo
 
 		const own = (event: Event) => {
 			if (event instanceof KeyboardEvent && (!SCROLL_KEYS.has(event.key) || (event.target as Element).matches('input, select, textarea'))) return;
+			// pressing a button is not scrolling, even one that scrolls its column (the deck's tabs)
+			if ((event.type === 'pointerdown' || (event instanceof KeyboardEvent && event.key === ' ')) && (event.target as Element).closest('button')) return;
 			touch = event.type === 'touchmove';
 			ownUntil = performance.now() + OWN_SCROLL;
 			// already at the top, so no scroll will follow

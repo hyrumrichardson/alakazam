@@ -78,6 +78,9 @@ function setup(overrides: Partial<Parameters<typeof DeckViewer>[0]> = {}) {
 	return a;
 }
 
+const zone = () => screen.getByRole('group', { name: 'Champion' });
+const tab = (key: string) => screen.getByRole('group', { name: 'Deck sections' }).querySelector<HTMLElement>(`[data-ledger-section="${key}"]`)!;
+
 describe('DeckViewer', () => {
 	it('a rune dragged onto the Legend section is accepted and dropped on the rune deck', () => {
 		const a = setup({ dragging: 'calm-rune' });
@@ -114,6 +117,54 @@ describe('DeckViewer', () => {
 		expect(a.focusSection).toHaveBeenCalledWith('side');
 	});
 
+	it.each([
+		['legend', '[aria-label="General info"]', '[data-section="legend"] [data-focus-section]'],
+		['champion', '[aria-label="General info"]', '[data-champion-zone]'],
+		['rune', '[aria-label="General info"]', '.rune-bay'],
+		['battlefields', '[data-section="battlefields"]', '[data-section="battlefields"] [data-focus-section]'],
+		['main', '[aria-labelledby="sheet-main-title"]', '[data-section="main"] [data-focus-section]'],
+		['side', '[data-section="side"]', '[data-section="side"] [data-focus-section]'],
+		['stats', '[data-section="stats"]', '[data-section="stats"]'],
+	])('the %s tab scrolls to its place and gives it the focus, even from a rolled up General info', async (key, scrolled, focused) => {
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+		const a = setup();
+		await userEvent.click(screen.getByRole('button', { name: /^General info/ }));
+		if (key === 'battlefields') expect(document.querySelector(scrolled)).toBeNull();
+		await userEvent.click(tab(key));
+		expect(a.focusSection).toHaveBeenCalledWith(key);
+		expect(scroll.mock.contexts).toEqual([document.querySelector(scrolled)]);
+		expect(document.activeElement).toBe(document.querySelector(focused));
+		scroll.mockRestore();
+	});
+
+	it('the Champion tab counts the champion and marks its zone', () => {
+		setup({ active: 'champion' });
+		expect(tab('champion')).toHaveTextContent('1/1');
+		expect(tab('champion')).toHaveAttribute('aria-pressed', 'true');
+		expect(zone()).toHaveAttribute('data-active', 'true');
+	});
+
+	it('the stats close the sheet with the curve, the types and the colors', () => {
+		const cards = new Map([
+			['ahri', { ...entry('ahri', 'Ahri, Alluring'), types: ['unit'], energy: 4, might: 4, power: 1, domains: ['calm'] }],
+			['bolt', { ...entry('bolt', 'Bolt'), types: ['spell'], energy: 1, domains: ['calm'] }],
+		]);
+		setup({ bySlug: cards });
+		const stats = screen.getByRole('region', { name: 'Stats' });
+		expect(document.querySelector('.sheet-sections')!.lastElementChild).toBe(stats);
+		expect(tab('stats')).toHaveTextContent('2.5 avg');
+		expect(within(stats).getByText('4 Energy: 2 cards, Units 2')).toBeInTheDocument();
+		expect(stats.querySelector('[data-type-count="spell"]')).toHaveTextContent('Spells 2 50%');
+		expect(stats.querySelectorAll('.type-slice')).toHaveLength(2);
+		expect(within(stats).getByRole('row', { name: 'Calm 4 2 6' })).toBeInTheDocument();
+	});
+
+	it('an empty deck has no stats yet', () => {
+		setup({ deck: { ...DECK, main: [], champion: undefined } });
+		expect(screen.getByText(/^Add cards to the main deck to see/)).toBeInTheDocument();
+		expect(tab('stats')).toHaveTextContent('–');
+	});
+
 	it('steppers change copies of their card in their section', async () => {
 		const a = setup();
 		await userEvent.click(screen.getByRole('button', { name: 'Add copy of Bolt' }));
@@ -127,7 +178,7 @@ describe('DeckViewer', () => {
 	it('the champion zone shows the chosen champion as one card, with no switch button', async () => {
 		const a = setup();
 		expect(screen.getByText('1 / 1')).toBeInTheDocument();
-		expect(screen.queryByRole('button', { name: /champion/i })).toBeNull();
+		expect(within(zone()).queryByRole('button', { name: /champion/i })).toBeNull();
 		await userEvent.click(screen.getByRole('button', { name: 'Remove Ahri, Alluring from the deck' }));
 		expect(a.removeChampion).toHaveBeenCalled();
 	});
@@ -148,7 +199,7 @@ describe('DeckViewer', () => {
 		setup({ shared: true });
 		expect(screen.queryByRole('button', { name: 'Add copy of Bolt' })).toBeNull();
 		expect(screen.queryByRole('slider', { name: /Rune split/ })).toBeNull();
-		expect(screen.queryByRole('button', { name: /champion/i })).toBeNull();
+		expect(within(zone()).queryByRole('button', { name: /champion/i })).toBeNull();
 		const bolt = document.querySelector('[data-rows="main"] li[data-slug="bolt"]') as HTMLElement;
 		expect(within(bolt).getByText('2')).toHaveClass('count-chip');
 		expect(screen.queryByRole('button', { name: /^Remove .* from / })).toBeNull();

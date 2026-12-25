@@ -132,9 +132,10 @@ repeated inside panels.
   panes, so the deck is never buried behind an endless list. Each pane fills the
   same working height and scrolls inside its own frame; hiding one pane keeps
   the browser's scroll offset.
-- The viewer is one deck sheet: a `.sheet-ledger` of five sections pins to the
-  top of the frame, the sections follow as hairline-divided rows, and legality
-  closes the sheet. The first group is General info (`.sheet-table`): the Legend
+- The viewer is one deck sheet: a `.sheet-ledger` of seven tabs (the five
+  sections, the Champion and the Stats, in the sheet's order) pins to the top of the
+  frame, the sections follow as hairline-divided rows, and the Stats close the
+  sheet. A tab scrolls to its place under the ledger and gives it the focus. The first group is General info (`.sheet-table`): the Legend
   section over the Battlefields. The Legend section is one row of four equal
   cards (`.legend-row`): the Legend and the Champion (`.legend-pair`), a hairline,
   then the two rune cards (`.rune-bay`, `.rune-faces`) with the rune slider under
@@ -263,9 +264,13 @@ the header branch are module territory. Either way, colors come from the tokens
   keyboard focus on it survives.
 - **Panels / sections** — `.panel` + `.panel-head`; section names in the
   display face.
-- **Deck sheet** — `.sheet` frames the viewer. `.sheet-ledger` holds five
+- **Deck sheet** — `.sheet` frames the viewer. `.sheet-ledger` holds seven
   `.ledger-cell` columns; the focused one is a lit run of sap (warm wash, gold
   underline, gold label) and stays pinned while the sheet scrolls under it.
+- **Deck stats** — `StatsSection` (`.stats`): four figures, the Energy curve and the
+  type pie, and a table of colors against runes. Unit, spell and gear wear the
+  `type-*` tokens, a set checked for color blindness on `slate-900` and used only
+  as data; the pie's list, with its counts, is the key for both charts.
 - **Card tiles** — `.card-tile` (catalog) and `.face` (art-only browser and deck
   rows) with `.face-bar` stepper controls and `.count-chip` copy counts.
 - **One card look** — a card is its art and nothing else: no border, no plate, no

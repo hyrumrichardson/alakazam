@@ -13,7 +13,7 @@ import { useHash, useManagerData } from './boot.ts';
 import { CardBrowser, type DomainEntry } from './CardBrowser.tsx';
 import { DropOverlay } from './DropOverlay.tsx';
 import { DeckBar } from './DeckBar.tsx';
-import { DeckViewer, useLegality } from './DeckViewer.tsx';
+import { DeckViewer, useLegality, type DeckTab } from './DeckViewer.tsx';
 import { useHidingBars } from './useHidingBars.ts';
 import { PaneSwitch, type PaneLayout } from './PaneSwitch.tsx';
 import { LegalityChecklist } from './viewer/LegalityChecklist.tsx';
@@ -27,6 +27,9 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 	const shared = useDeckStore((s) => s.shared);
 	const status = useDeckStore((s) => s.status);
 	const problem = useDeckStore((s) => s.problem);
+	/** The focused place in the deck. */
+	const [tab, setTab] = useState<DeckTab>('main');
+	/** The section the card browser fills; the stats leave it as it was. */
 	const [active, setActive] = useState<SectionKey>('main');
 	const [picking, setPicking] = useState(false);
 	const [drag, setDrag] = useState<{ slug: string; from: DropSource | null } | null>(null);
@@ -99,6 +102,13 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 			else if (verdict.ok && from !== target) announce(`${name} ${from ? 'moved' : 'added'} to ${DROP_LABELS[target]}`);
 			return verdict;
 		});
+
+	const focusTab = (next: DeckTab) => {
+		setTab(next);
+		if (next === 'stats') return;
+		setActive(next === 'champion' ? 'main' : next); // champions are units
+		browserRef.current?.scrollTo({ top: 0 });
+	};
 
 	const unknown = useMemo(() => {
 		if (!deck || !data) return [];
@@ -234,10 +244,7 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 											flashFace(el, result.why);
 										}
 									}),
-								focusSection: (section) => {
-									setActive(section);
-									browserRef.current?.scrollTo({ top: 0 });
-								},
+								focusSection: focusTab,
 								dragStart: (slug) => startDrag(slug, null),
 								dragEnd: endDrag,
 							}}
@@ -269,7 +276,7 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 								idx={idx}
 								bySlug={data.bySlug}
 								domains={domains}
-								active={active}
+								active={tab}
 								championPicking={picking}
 								dragging={dragging}
 								actions={{
@@ -305,10 +312,7 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 										setPicking(!picking);
 									},
 									setRuneRatio: (domain, target) => edit(() => store().setRuneRatio(idx, domain, target)),
-									focusSection: (section) => {
-										setActive(section);
-										browserRef.current?.scrollTo({ top: 0 });
-									},
+									focusSection: focusTab,
 								}}
 							/>
 						</aside>

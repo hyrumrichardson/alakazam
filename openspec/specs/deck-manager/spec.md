@@ -565,6 +565,22 @@ The deck viewer SHALL group the deck into "General info" (Legend, champion unit,
 - **WHEN** the user presses the Runes tab of the ledger
 - **THEN** General info opens with the Legend section (which holds the runes) focused
 
+### Requirement: The deck's tabs lead to their place
+
+The top of the deck SHALL hold a tab for the Legend, Champion, Runes, Battlefields, Main deck, Side deck and Stats, each with its count against its target (Stats shows the average Energy). Pressing a tab SHALL mark it, scroll the deck to its place and move the focus there, opening General info first when the place is folded away. The site's bars SHALL not hide because of such a scroll. The card browser SHALL follow the tab's section; Champion shows the main deck's cards, and Stats leaves the browser as it was.
+
+#### Scenario: Jumping to the stats
+- **WHEN** the user presses the Stats tab with the Legend in view
+- **THEN** the deck scrolls to the Stats section, which takes the focus, and the card browser does not change
+
+### Requirement: The deck's stats close the sheet
+
+The deck SHALL end with a Stats section, also on a shared deck, about the main deck and the chosen champion by copy: average Energy, average Might per unit, total printed Power cost, the chance that an opening hand of 4 (before any card is put back, champion left out) holds a card of 2 Energy or less, the Energy curve from 0 to 7+ split by card type, a pie of units, spells and gear with counts and shares, and per color its cards, Power cost and runes. The side deck and the Maybeboard SHALL not count. Without cards it SHALL say what will appear.
+
+#### Scenario: Adding a card
+- **WHEN** a copy of a 3-Energy spell is added to the main deck
+- **THEN** the curve's 3 column and the pie's spells each grow by one
+
 ### Requirement: The rune slider is the only rune control
 
 The rune split SHALL be one range slider with the Legend's two colors at its two ends, each end showing that domain's emblem (its name as text when there is no emblem) and its rune count. The slider's range SHALL always be the full rune deck of 12, the game's fixed size, whatever the deck holds at the moment: its two ends are 0 and 12 runes of one color, and moving it SHALL set both colors through the rune-ratio rule so that the rune deck is always 12. There SHALL be no number inputs for rune counts. With one color, no Legend or a shared (read-only) deck it SHALL show the counts without an interactive slider. The slider stays interactive when General info is rolled up.

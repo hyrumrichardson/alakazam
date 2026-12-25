@@ -497,3 +497,23 @@ test('scrolling down hides the top bars, and the pointer at the top edge brings 
 	await expect.poll(top).toBe(start);
 	await expect(bar).toBeInViewport({ ratio: 1 });
 });
+
+test('the tabs at the top of the deck scroll to their place, and the site bars stay', async ({ page }) => {
+	await seedDecks(page, [legalDeck('x', 'Fox Legal')]);
+	await openDeck(page, 'x');
+	const stats = deckPane(page).getByRole('region', { name: 'Stats' });
+	await expect(stats).not.toBeInViewport();
+	await ledger(page, 'Stats').click();
+	await expect(stats).toBeInViewport({ ratio: 0.9 });
+	await expect(stats).toBeFocused();
+	await expect(ledger(page, 'Stats')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('body')).not.toHaveAttribute('data-bars');
+	await ledger(page, 'Champion').click();
+	const champion = deckPane(page).getByRole('group', { name: 'Champion' });
+	await expect(champion).toBeInViewport({ ratio: 0.9 });
+	await expect(champion).toBeFocused();
+	// a place is put right under the pinned tabs, with nothing of it covered
+	await ledger(page, 'Main').click();
+	const gap = () => page.evaluate(() => document.querySelector('[aria-labelledby="sheet-main-title"]')!.getBoundingClientRect().top - document.querySelector('#deck-ledger')!.getBoundingClientRect().bottom);
+	await expect.poll(async () => Math.abs(await gap())).toBeLessThan(2);
+});

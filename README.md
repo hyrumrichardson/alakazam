@@ -44,6 +44,8 @@ INDEX:
 - Banned cards are left out of the card list unless you check **Show banned cards** in Filters.
 - Hide the card browser or the deck to give the other the full width.
 - Write your rune ratio as a count per color and the rune deck fills to match.
+- Press a tab at the top of the deck (Legend, Champion, Runes, Battlefields, Main, Side, Stats) to jump to that part of it.
+- **Stats** at the end of the deck shows its Energy curve, a pie of card types, average Energy and Might, the chance of an early play in the opening hand, and each color's cards and Power cost beside its runes.
 - Hover the runes to see how much Power of each color the main deck and champion cost.
 - Scrolling down the cards or the deck hides the top bars; move the mouse to the top of the window to bring them back.
 - **Copy decklist** copies the whole deck as text that imports into Rift Atlas (and back into this app).

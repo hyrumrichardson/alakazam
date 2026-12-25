@@ -48,4 +48,10 @@
 	--color-leaf-400: #7bd23c;
 	--color-leaf-200: #c3ee92;
 	--color-bloom: #5b9cf2;
+
+	/* Card types in the deck's charts (data only). Checked together on slate-900
+	 * for color blindness and contrast; change them as a set. */
+	--color-type-unit: #5b9cf2;
+	--color-type-spell: #c9921a;
+	--color-type-gear: #2f7a3a;
 }

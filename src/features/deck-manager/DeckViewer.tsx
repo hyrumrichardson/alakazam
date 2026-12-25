@@ -1,12 +1,14 @@
 // The deck as one sheet (deck-manager spec): the composition ledger pinned at
-// the top (five sections, counts and targets, the focused one marked), then two
-// groups. "General info" is a dropdown (open by default): one Legend section
+// the top (a tab per section, the champion and the stats, with counts and
+// targets; pressing one scrolls to its place), then two groups and the stats. "General info" is a dropdown (open by default): one Legend section
 // with the Legend, the Champion and the two rune cards as a row of equal cards
 // and the rune slider under the runes, then the battlefields; rolled up it is a
 // Legend preview, the slider and the battlefield count. "Main deck" holds the deck cards and the side deck. The
 // pieces live in ./viewer; this composes them.
-import { useState, type ReactNode, type DragEvent } from 'react';
-import { SECTION_KEYS, sectionTarget, sectionTotal, type Deck, type SectionKey } from '../../domain/deck.ts';
+import { useMemo, useRef, useState, type ReactNode, type DragEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { sectionTarget, sectionTotal, type Deck, type SectionKey } from '../../domain/deck.ts';
+import { deckStats } from '../../domain/deck-stats.ts';
 import type { DropSource } from '../../domain/deck-drop.ts';
 import type { DeckRuleIndexes } from '../../domain/deck-rules.ts';
 import type { GridEntry } from '../../domain/grid-item.ts';
@@ -20,15 +22,18 @@ import { PowerNote } from './viewer/PowerNote.tsx';
 import { MaybeSection } from './viewer/MaybeSection.tsx';
 import { DeckSection } from './viewer/DeckSection.tsx';
 import { RuneSlider, type DomainInfo } from './viewer/RuneSlider.tsx';
+import { oneDecimal, StatsSection } from './viewer/StatsSection.tsx';
 import { TableSummary } from './viewer/TableSummary.tsx';
-import type { ViewerActions } from './viewer/viewer-actions.ts';
+import type { DeckTab, ViewerActions } from './viewer/viewer-actions.ts';
 
 export { useLegality } from './viewer/LegalityChecklist.tsx';
-export type { ViewerActions } from './viewer/viewer-actions.ts';
+export type { DeckTab, ViewerActions } from './viewer/viewer-actions.ts';
 
-const LEDGER_NAME: Record<SectionKey, string> = { legend: 'Legend', battlefields: 'Battlefields', main: 'Main', rune: 'Runes', side: 'Side' };
-/** Five labels across a 320px phone leave ~45px each; the long one gets a shorter name. */
-const LEDGER_SHORT: Record<SectionKey, string> = { ...LEDGER_NAME, battlefields: 'Fields' };
+/** The tabs, in the order their places have on the sheet. */
+const TABS: readonly DeckTab[] = ['legend', 'champion', 'rune', 'battlefields', 'main', 'side', 'stats'];
+const LEDGER_NAME: Record<DeckTab, string> = { legend: 'Legend', champion: 'Champion', battlefields: 'Battlefields', main: 'Main', rune: 'Runes', side: 'Side', stats: 'Stats' };
+/** Seven labels across a phone leave ~45px each; the long ones get a shorter name. */
+const LEDGER_SHORT: Record<DeckTab, string> = { ...LEDGER_NAME, champion: 'Champ', battlefields: 'Fields' };
 
 export interface DeckViewerProps {
 	deck: Deck;
@@ -36,7 +41,7 @@ export interface DeckViewerProps {
 	idx: DeckRuleIndexes;
 	bySlug: Map<string, GridEntry>;
 	domains: DomainInfo[];
-	active: SectionKey;
+	active: DeckTab;
 	championPicking: boolean;
 	/** The slug being dragged from the browser, if any. */
 	dragging: string | null;
@@ -44,8 +49,20 @@ export interface DeckViewerProps {
 }
 
 /** The sections the General info group holds; the others always show. */
-const TABLE_SECTIONS: readonly SectionKey[] = ['legend', 'battlefields', 'rune'];
+const TABLE_SECTIONS: readonly DeckTab[] = ['legend', 'champion', 'battlefields', 'rune'];
 const TABLE_ID = 'sheet-general';
+
+/** Where a tab leads: the element that takes the focus. The Legend, champion and
+ *  runes share a row, so each is found by its own part of it. */
+const PLACE: Record<DeckTab, string> = {
+	legend: '[data-section="legend"] [data-focus-section]',
+	champion: '[data-champion-zone]',
+	rune: '.rune-bay',
+	battlefields: '[data-section="battlefields"] [data-focus-section]',
+	main: '[data-section="main"] [data-focus-section]',
+	side: '[data-section="side"] [data-focus-section]',
+	stats: '[data-section="stats"]',
+};
 
 function GeneralToggle({ open, onToggle }: { open: boolean; onToggle(): void }) {
 	return (
@@ -61,11 +78,19 @@ function GeneralToggle({ open, onToggle }: { open: boolean; onToggle(): void }) 
 	);
 }
 
-function Ledger({ deck, active, onFocus }: { deck: Deck; active: SectionKey; onFocus(section: SectionKey): void }) {
+/** A tab's figure: a count against its target, or the stats' headline. */
+function ledgerCount(deck: Deck, tab: DeckTab, averageEnergy: number | null): { count: string | number; target: string } {
+	if (tab === 'stats') return { count: oneDecimal(averageEnergy), target: '\u00a0avg' };
+	if (tab === 'champion') return { count: deck.champion ? 1 : 0, target: '/1' };
+	const { exact, cap } = sectionTarget(tab);
+	return { count: sectionTotal(deck[tab]), target: `/${exact ?? `≤ ${cap}`}` };
+}
+
+function Ledger({ deck, active, averageEnergy, onFocus }: { deck: Deck; active: DeckTab; averageEnergy: number | null; onFocus(tab: DeckTab): void }) {
 	return (
 		<div id="deck-ledger" className="sheet-ledger" role="group" aria-label="Deck sections">
-			{SECTION_KEYS.map((key) => {
-				const { exact, cap } = sectionTarget(key);
+			{TABS.map((key) => {
+				const { count, target } = ledgerCount(deck, key, averageEnergy);
 				const on = key === active;
 				return (
 					<button
@@ -83,8 +108,8 @@ function Ledger({ deck, active, onFocus }: { deck: Deck; active: SectionKey; onF
 							<span className="ledger-name-short">{LEDGER_SHORT[key]}</span>
 						</span>
 						<span className="ledger-count tnum">
-							<span data-count={key}>{sectionTotal(deck[key])}</span>
-							<span className="ledger-target">/{exact ?? `≤ ${cap}`}</span>
+							<span data-count={key}>{count}</span>
+							<span className="ledger-target">{target}</span>
 						</span>
 					</button>
 				);
@@ -102,6 +127,8 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 	const address = useCurrentAddress();
 	const columns = `repeat(auto-fill, minmax(min(100%, ${Math.max(NARROWEST_FACE, FACE * useCardScale('deck'))}rem), 1fr))`;
 	const sort = useCardSort('deck');
+	const stats = useMemo(() => deckStats(deck, bySlug, idx), [deck, bySlug, idx]);
+	const sheet = useRef<HTMLDivElement>(null);
 	const [tableOpen, setTableOpen] = useState(true);
 	// Focusing a section that is folded away (a ledger tab, the browser's
 	// pills) opens the table first; adjusting state while rendering is the
@@ -111,9 +138,18 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 		setSeenActive(active);
 		if (TABLE_SECTIONS.includes(active)) setTableOpen(true);
 	}
-	const focusSection = (key: SectionKey) => {
-		if (TABLE_SECTIONS.includes(key)) setTableOpen(true);
-		actions.focusSection(key);
+	/** A tab was pressed: its place is marked, scrolled to and given the focus. */
+	const goTo = (tab: DeckTab) => {
+		// a folded General info has to be open before its places can be found
+		flushSync(() => {
+			if (TABLE_SECTIONS.includes(tab)) setTableOpen(true);
+			actions.focusSection(tab);
+		});
+		const place = sheet.current?.querySelector<HTMLElement>(PLACE[tab]);
+		place?.focus({ preventScroll: true });
+		// the first section of a group brings the group's heading along
+		const head = tab === 'battlefields' || tab === 'side' || tab === 'stats' ? '.sheet-section' : '.sheet-group';
+		place?.closest(head)?.scrollIntoView({ block: 'start' });
 	};
 	const section = (key: SectionKey, extra?: (runeRows: ReactNode) => ReactNode) => (
 		<DeckSection
@@ -123,8 +159,9 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 			idx={idx}
 			bySlug={bySlug}
 			shared={shared}
-			active={key === active || (key === 'legend' && active === 'rune')}
+			active={key === active || (key === 'legend' && (active === 'rune' || active === 'champion'))}
 			championPicking={championPicking}
+			championActive={active === 'champion'}
 			dragging={dragging}
 			address={address}
 			columns={columns}
@@ -143,15 +180,15 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 	};
 	return (
 		<Frame tone="lit" className="deck-frame min-h-0 flex flex-1 flex-col">
-			<div className="sheet scroll-column min-h-0 flex-1 overflow-y-auto overscroll-contain" onDragStart={onDragStart} onDragEnd={actions.dragEnd}>
-				<Ledger deck={deck} active={active} onFocus={focusSection} />
+			<div ref={sheet} className="sheet scroll-column min-h-0 flex-1 overflow-y-auto overscroll-contain" onDragStart={onDragStart} onDragEnd={actions.dragEnd}>
+				<Ledger deck={deck} active={active} averageEnergy={stats.averageEnergy} onFocus={goTo} />
 				<div className="sheet-sections">
 					<div role="group" aria-label="General info" className="sheet-group">
 						<GeneralToggle open={tableOpen} onToggle={() => setTableOpen((v) => !v)} />
 						{tableOpen ? (
 							<div id={TABLE_ID} className="sheet-table">
 								{section('legend', (runeRows) => (
-									<div className="rune-bay power-host">
+									<div role="group" aria-label="Runes" tabIndex={-1} className="rune-bay power-host">
 										<span className="rune-cap">
 											<span>Runes</span>
 											<span className="tnum">
@@ -185,6 +222,7 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 						{section('side')}
 						<MaybeSection deck={deck} idx={idx} bySlug={bySlug} shared={shared} address={address} columns={columns} sort={sort} onChangeQty={actions.changeMaybe} />
 					</div>
+					<StatsSection stats={stats} active={active === 'stats'} domains={domains} />
 				</div>
 			</div>
 		</Frame>

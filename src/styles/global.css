@@ -1593,7 +1593,7 @@
 		}
 	}
 
-	/* The five sections read as one document instead of five boxes. The
+	/* The sections read as one document instead of separate boxes. The
 	   ledger pins to the top of the column so composition and the focused
 	   section stay in view while the deck scrolls under it. */
 	.sheet {
@@ -1603,11 +1603,23 @@
 		/* clip (not hidden) keeps the rounded frame without creating a scroll
 		   container, so the ledger can still pin to the column scroller */
 		overflow: clip;
+		/* the tabs' jumps; the reduced-motion rule turns it off */
+		scroll-behavior: smooth;
+	}
+
+	.sheet-group,
+	.sheet-section {
+		/* the pinned ledger's height */
+		scroll-margin-top: 2.9375rem;
+	}
+
+	.sheet [tabindex="-1"]:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	.sheet-ledger {
 		display: grid;
-		grid-template-columns: repeat(5, minmax(5.25rem, 1fr));
+		grid-template-columns: repeat(7, minmax(5.25rem, 1fr));
 		border-bottom: 1px solid color-mix(in oklab, var(--color-slate-700) 60%, transparent);
 		background: color-mix(in oklab, var(--color-slate-900) 92%, transparent);
 		overflow-x: auto;
@@ -1679,6 +1691,7 @@
 
 	.ledger-target {
 		font-size: 0.6875rem;
+		white-space: nowrap;
 		font-weight: 500;
 		color: var(--color-slate-500);
 	}
@@ -1702,7 +1715,6 @@
 
 	.sheet-section {
 		position: relative;
-		scroll-margin-top: 3.5rem;
 		border-bottom: 1px solid color-mix(in oklab, var(--color-slate-700) 42%, transparent);
 		transition: background-color 160ms ease;
 	}
@@ -1749,6 +1761,213 @@
 
 	.section-body {
 		padding: 0 0.75rem 0.875rem;
+	}
+
+	/* The deck in numbers (StatsSection). The curve and the pie share the type
+	 * colors, and the pie's list is the key for both. */
+	.stats {
+		display: grid;
+		gap: 1.25rem;
+	}
+
+	.stat-tiles {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem 1rem;
+	}
+
+	.stat-label,
+	.stat-note {
+		display: block;
+		font-size: 0.75rem;
+		line-height: 1.35;
+		color: var(--color-slate-400);
+	}
+
+	.stat-value {
+		display: block;
+		font-size: 1.5rem;
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--color-slate-100);
+	}
+
+	.stat-title {
+		margin-bottom: 0.5rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-slate-200);
+	}
+
+	.stat-charts {
+		display: grid;
+		gap: 1.25rem 2rem;
+	}
+
+	@container (min-width: 34rem) {
+		.stat-tiles {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.stat-charts {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		}
+	}
+
+	[data-type="unit"] {
+		--type: var(--color-type-unit);
+	}
+
+	[data-type="spell"] {
+		--type: var(--color-type-spell);
+	}
+
+	[data-type="gear"] {
+		--type: var(--color-type-gear);
+	}
+
+	.type-fill {
+		background: var(--type);
+	}
+
+	.curve {
+		display: grid;
+		max-width: 32rem;
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+
+	.curve-column {
+		position: relative;
+	}
+
+	.curve-plot {
+		display: flex;
+		height: 8rem;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+		border-bottom: 1px solid var(--color-slate-600);
+		/* room for the total over the tallest bar */
+		padding-top: 1.125rem;
+	}
+
+	.curve-total {
+		flex: none;
+		height: 1.125rem;
+		margin-top: -1.125rem;
+		font-weight: 600;
+		color: var(--color-slate-100);
+	}
+
+	.curve-bar {
+		display: flex;
+		width: min(1.5rem, 70%);
+		flex: none;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.curve-bar > .type-fill {
+		flex-basis: 0;
+		min-height: 0;
+	}
+
+	.curve-bar > .type-fill:first-child {
+		border-radius: 4px 4px 0 0;
+	}
+
+	.curve-label {
+		display: block;
+		padding-top: 0.25rem;
+		color: var(--color-slate-400);
+	}
+
+	.curve-tip {
+		position: absolute;
+		z-index: 5;
+		bottom: calc(100% + 0.25rem);
+		left: 50%;
+		display: grid;
+		padding: 0.375rem 0.5rem;
+		border: 1px solid var(--color-slate-700);
+		border-radius: 0.5rem;
+		background: var(--color-slate-900);
+		color: var(--color-slate-200);
+		white-space: nowrap;
+		pointer-events: none;
+		translate: -50% 0;
+		visibility: hidden;
+	}
+
+	.curve-column:hover > .curve-tip {
+		visibility: visible;
+	}
+
+	.type-pie {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+	}
+
+	.type-pie > svg {
+		width: 8rem;
+		min-width: 0;
+		flex: 0 1 auto;
+	}
+
+	.type-slice {
+		fill: var(--type);
+		stroke: var(--color-slate-900);
+		stroke-width: 1.5;
+	}
+
+	.type-key {
+		display: grid;
+		min-width: 8rem;
+		max-width: 11rem;
+		flex: 1;
+		gap: 0.375rem;
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-slate-200);
+	}
+
+	.type-key > li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.type-swatch {
+		width: 0.625rem;
+		height: 0.625rem;
+		border-radius: 2px;
+	}
+
+	.color-table {
+		width: 100%;
+		max-width: 32rem;
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--color-slate-200);
+	}
+
+	.color-table :is(th, td) {
+		padding: 0.3125rem 0;
+		border-bottom: 1px solid color-mix(in oklab, var(--color-slate-700) 42%, transparent);
+		font-weight: 400;
+		text-align: right;
+	}
+
+	.color-table th:first-child {
+		text-align: left;
+	}
+
+	.color-table thead th {
+		color: var(--color-slate-400);
 	}
 
 	/* The places for a dragged card (DropOverlay): a row of large targets over the
@@ -2614,12 +2833,12 @@
 	}
 
 	/* At the narrow end of the desktop split the sheet's content box cannot
-	 * hold five full ledger labels at the 5.25rem floor. Shorten the labels and
+	 * hold seven full ledger labels at the 5.25rem floor. Shorten the labels and
 	 * lower the floor from the sheet's own width; the phone rules below stay
 	 * tighter still. */
-	@container (max-width: 27rem) {
+	@container (max-width: 37rem) {
 		.sheet-ledger {
-			grid-template-columns: repeat(5, minmax(4rem, 1fr));
+			grid-template-columns: repeat(7, minmax(4rem, 1fr));
 		}
 
 		.ledger-cell {
@@ -2639,10 +2858,10 @@
 	/* On phones the frame shrinks as a whole and the controls give the width
 	 * back. */
 	@media (max-width: 40rem) {
-		/* five ledger cells cannot fit a phone at desk size; compress the row
-		   rather than making the deck's own summary scroll */
+		/* seven ledger cells cannot fit a phone at desk size; compress the row.
+		   Only the narrowest phones still have to scroll it sideways */
 		.sheet-ledger {
-			grid-template-columns: repeat(5, minmax(0, 1fr));
+			grid-template-columns: repeat(7, minmax(2.875rem, 1fr));
 		}
 
 		.ledger-cell {

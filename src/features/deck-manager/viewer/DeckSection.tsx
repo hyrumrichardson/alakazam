@@ -31,6 +31,8 @@ export interface DeckSectionProps {
 	shared: boolean;
 	active: boolean;
 	championPicking: boolean;
+	/** Legend only: the champion zone is the focused place. */
+	championActive: boolean;
 	dragging: string | null;
 	/** This page's address, so card pages can link back to this deck. */
 	address: string;
@@ -43,7 +45,7 @@ export interface DeckSectionProps {
 	extra?: (runeRows: ReactNode) => ReactNode;
 }
 
-export function DeckSection({ section, deck, idx, bySlug, shared, active, championPicking, dragging, address, columns, sort, actions, extra }: DeckSectionProps) {
+export function DeckSection({ section, deck, idx, bySlug, shared, active, championPicking, championActive, dragging, address, columns, sort, actions, extra }: DeckSectionProps) {
 	const [accept, setAccept] = useState(false);
 	const { exact, cap } = sectionTarget(section);
 
@@ -122,6 +124,7 @@ export function DeckSection({ section, deck, idx, bySlug, shared, active, champi
 								art={deck.champion ? bySlug.get(deck.champion)?.art : undefined}
 								shared={shared}
 								picking={championPicking}
+								active={championActive}
 								dragging={dragging}
 								onRemove={actions.removeChampion}
 								onDrop={actions.dropChampion}

@@ -7,4 +7,7 @@ import { afterEach } from 'vitest';
 afterEach(() => cleanup());
 
 // jsdom has no layout: scrolling is a no-op there.
-if (typeof Element !== 'undefined') Element.prototype.scrollTo ??= () => {};
+if (typeof Element !== 'undefined') {
+	Element.prototype.scrollTo ??= () => {};
+	Element.prototype.scrollIntoView ??= () => {};
+}

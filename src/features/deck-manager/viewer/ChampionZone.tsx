@@ -17,6 +17,8 @@ export interface ChampionZoneProps {
 	art: GridArt | null | undefined;
 	shared: boolean;
 	picking: boolean;
+	/** The Champion tab is the focused one. */
+	active: boolean;
 	/** The slug being dragged from the browser, if any. */
 	dragging: string | null;
 	onRemove(): void;
@@ -25,7 +27,7 @@ export interface ChampionZoneProps {
 	onTogglePicking(): void;
 }
 
-export function ChampionZone({ deck, idx, art, shared, picking, dragging, onRemove, onDrop, onTogglePicking }: ChampionZoneProps) {
+export function ChampionZone({ deck, idx, art, shared, picking, active, dragging, onRemove, onDrop, onTogglePicking }: ChampionZoneProps) {
 	const [accept, setAccept] = useState(false);
 	const slug = deck.champion ?? '';
 	const placed = Boolean(slug) && fitsChampionZone(deck, idx, slug);
@@ -51,6 +53,10 @@ export function ChampionZone({ deck, idx, art, shared, picking, dragging, onRemo
 	return (
 		<div
 			data-champion-zone=""
+			data-active={String(active)}
+			role="group"
+			aria-label="Champion"
+			tabIndex={-1}
 			className={accept ? 'min-w-0 drag-accept' : 'min-w-0'}
 			onDragOver={onDragOver}
 			onDragLeave={(event) => {
@@ -59,7 +65,7 @@ export function ChampionZone({ deck, idx, art, shared, picking, dragging, onRemo
 			onDrop={onDropHere}
 		>
 			<div className="flex items-baseline justify-between gap-2 px-0.5">
-				<span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-slate-500">Champion</span>
+				<span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-slate-500 [[data-active=true]>div>&]:text-amber-300">Champion</span>
 				<span data-champion-count="" className="text-[10px] text-slate-400 tnum" aria-live="polite">
 					{placed ? 1 : 0} / 1
 				</span>
