@@ -56,7 +56,7 @@ export function emptyDeck(id: string, name: string, legend?: string): Deck {
 		name,
 		createdAt: '2026-01-01T00:00:00.000Z',
 		updatedAt: '2026-01-01T00:00:00.000Z',
-		schemaVersion: 1,
+		schemaVersion: 2,
 		legend: legend ? [{ card: legend, qty: 1 }] : [],
 		battlefields: [],
 		main: [],
@@ -70,7 +70,7 @@ export function legalDeck(id = 'legal-fixture', name = 'Fox Legal'): Deck {
 	const deck: Deck = {
 		...emptyDeck(id, name, LEGEND),
 		battlefields: slots(battlefields),
-		main: [{ card: CHAMPION, qty: 1 }, ...slots(pool.slice(0, 39))],
+		main: slots(pool.slice(0, 39)),
 		rune: [
 			{ card: slugOf('Calm Rune'), qty: 6 },
 			{ card: slugOf('Mind Rune'), qty: 6 },

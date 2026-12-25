@@ -204,11 +204,8 @@ if (BATTLEFIELD_SLUGS.length < 3) fail('not enough unlisted battlefields');
 const NEUTRAL_SLUG = slugOf('Neeko, Blending In');
 
 function filled() {
-	// 1 champion + 39 others = 40. Copy limits respected by construction.
-	const slots = [
-		{ card: CHAMPION_SLUG, qty: 1 },
-		...pool.slice(0, 39).map((slug) => ({ card: slug, qty: 1 })),
-	];
+	// the chosen champion, and 39 others. Copy limits respected by construction.
+	const slots = pool.slice(0, 39).map((slug) => ({ card: slug, qty: 1 }));
 	return [
 		slots,
 		{
@@ -216,7 +213,8 @@ function filled() {
 			name: 'Fixture',
 			createdAt: '2026-01-01T00:00:00.000Z',
 			updatedAt: '2026-01-01T00:00:00.000Z',
-			schemaVersion: 1,
+			schemaVersion: 2,
+			champion: CHAMPION_SLUG,
 			legend: [{ card: LEGEND_SLUG, qty: 1 }],
 			battlefields: BATTLEFIELD_SLUGS.map((s) => ({ card: s, qty: 1 })),
 			main: slots,
@@ -251,14 +249,14 @@ it('fully legal synthetic deck', async () => {
 	assert.equal(report.legal, true, 'synthetic full deck validates legal');
 });
 
-// 39 and 41 cards fail main-size with counts in detail
-it('39 and 41 cards fail main-size with counts in detail', async () => {
-	for (const [, n] of [[39, 0], [41, 2]]) {
+// 38 and 40 cards fail main-size with counts in detail
+it('38 and 40 cards fail main-size with counts in detail', async () => {
+	for (const [, n] of [[38, 0], [40, 2]]) {
 		const { slots, deck } = completed();
 		const trimmed = n === 0 ? slots.slice(0, -1) : [...slots, { card: pool[40], qty: 1 }];
 		const report = rulesMod.validate({ ...deck, main: trimmed }, idx);
 		assert.equal(ruleOf(report, 'main-size').status, 'fail');
-		assert.equal(ruleOf(report, 'main-size').detail, `${trimmed.reduce((s, x) => s + x.qty, 0)} of 40`);
+		assert.equal(ruleOf(report, 'main-size').detail, `${trimmed.reduce((s, x) => s + x.qty, 0)} of 39`);
 		assert.equal(report.legal, false);
 	}
 });
@@ -465,13 +463,13 @@ it('verify-deck-core.mjs scenario 26', async () => {
 
 const CHAMPION = CHAMPION_SLUG;
 it('verify-deck-core.mjs scenario 27', async () => {
-	const { deck } = completed({ main: [{ card: CHAMPION, qty: 3 }], name: 'Championed' });
+	const { deck } = completed({ main: [{ card: CHAMPION, qty: 2 }], name: 'Championed' });
 	deck.champion = CHAMPION;
 	const payload = await shareMod.encodeDeck(deck);
 	const round = await shareMod.decodeDeck(payload);
 	assert.equal(round.broken, false);
 	assert.equal(round.deck.champion, CHAMPION, 'champion pick round-trips');
-	assert.equal(round.deck.main.find((s) => s.card === CHAMPION)?.qty, 3, 'champion playset counts in the main deck exactly once');
+	assert.equal(round.deck.main.find((s) => s.card === CHAMPION)?.qty, 2, 'further copies stay in the main deck');
 	assert.equal(round.deck.main.length, 1, 'no doubled champion rows');
 });
 
@@ -485,12 +483,21 @@ it('legacy payload without the field: empty zone, deck intact', async () => {
 });
 
 // stale pick (unknown slug) keeps the deck open without failing the parse
-it('stale pick (unknown slug) keeps the deck open without failing the parse', async () => {
+it('stale pick (unknown slug, no copy in the deck) keeps the deck open without failing the parse', async () => {
 	const raw = { v: 1, n: 'Stale Pick', c: 'ghost-champion-xyz', s: { l: [[LEGEND_SLUG, 1]] } };
 	const payload = 'b' + Buffer.from(JSON.stringify(raw)).toString('base64url');
 	const { deck, broken } = await shareMod.decodeDeck(payload);
 	assert.equal(broken, false, 'stale pick does not break the payload');
-	assert.equal(deck.champion, 'ghost-champion-xyz', 'stale pick is carried, not dropped');
+	assert.equal(deck.champion, undefined, 'a version 1 pick with no copy was already no pick');
+});
+
+it('a version 1 link has its champion taken out of the main deck', async () => {
+	const raw = { v: 1, n: 'Old', c: CHAMPION_SLUG, s: { m: [[CHAMPION_SLUG, 3]], l: [[LEGEND_SLUG, 1]] } };
+	const { deck } = await shareMod.decodeDeck('b' + Buffer.from(JSON.stringify(raw)).toString('base64url'));
+	assert.equal(deck.champion, CHAMPION_SLUG);
+	assert.deepEqual(deck.main, [{ card: CHAMPION_SLUG, qty: 2 }]);
+	const again = await shareMod.decodeDeck(await shareMod.encodeDeck(deck));
+	assert.deepEqual(again.deck.main, deck.main, 'taken out once, not on every trip');
 });
 
 /* --- shared domain / champion-tag decisions (card peek reads the same ones) -- */

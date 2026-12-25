@@ -3,14 +3,18 @@
 // view and copy. The build render and the hydration pass show the neutral
 // bar; everything else appears once the deck is open (design D7).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { sectionTotal, SECTION_KEYS, type SectionKey } from '../../domain/deck.ts';
+import { deckTotalCopies, SECTION_KEYS, type SectionKey } from '../../domain/deck.ts';
 import { fitsChampionZone, isChampionUnit, isKnown, legendDomains } from '../../domain/deck-editing.ts';
+import { DROP_LABELS, isRemoval, type DropSource, type DropTarget } from '../../domain/deck-drop.ts';
+import { deckListText } from '../../domain/deck-export.ts';
 import { decodeDeck, encodeDeck, hashToPayload, isSharePayload } from '../../domain/deck-share.ts';
 import { deckStore, useDeckStore } from '../../state/deck-store.ts';
 import { useHash, useManagerData } from './boot.ts';
 import { CardBrowser, type DomainEntry } from './CardBrowser.tsx';
+import { DropOverlay } from './DropOverlay.tsx';
 import { DeckBar } from './DeckBar.tsx';
 import { DeckViewer, useLegality } from './DeckViewer.tsx';
+import { useHidingBars } from './useHidingBars.ts';
 import { PaneSwitch, type PaneLayout } from './PaneSwitch.tsx';
 import { LegalityChecklist } from './viewer/LegalityChecklist.tsx';
 import { CardPeek, type CardPeekHandle } from '../../ui/organisms/peek/CardPeek.tsx';
@@ -25,7 +29,9 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 	const problem = useDeckStore((s) => s.problem);
 	const [active, setActive] = useState<SectionKey>('main');
 	const [picking, setPicking] = useState(false);
-	const [dragging, setDragging] = useState<string | null>(null);
+	const [drag, setDrag] = useState<{ slug: string; from: DropSource | null } | null>(null);
+	const dragTimer = useRef(0);
+	const dragging = drag?.slug ?? null;
 	const [view, setView] = useState<'cards' | 'deck'>('cards');
 	/** Large screens: both columns, or one of them across the whole width. */
 	const [layout, setLayout] = useState<PaneLayout>('both');
@@ -72,16 +78,39 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 		return fn();
 	}, []);
 
+	/** One tick late: Chrome ends a drag at once when the page changes under
+	 *  the pointer while the drag is starting. */
+	const startDrag = (slug: string, from: DropSource | null) => {
+		dragTimer.current = window.setTimeout(() => setDrag({ slug, from }));
+	};
+	const endDrag = () => {
+		window.clearTimeout(dragTimer.current);
+		setDrag(null);
+	};
+	/** Lets the dragged card go on a place. */
+	const drop = (target: DropTarget, slug: string) =>
+		edit(() => {
+			const from = drag?.from ?? null;
+			endDrag();
+			if (!data) return { ok: false, why: '' };
+			const verdict = store().drop(data.idx, target, slug, from);
+			const name = data.idx.names[slug] ?? slug;
+			if (isRemoval(target)) announce(`${name}: ${target === 'remove-one' ? 'one copy' : 'all copies'} removed`);
+			else if (verdict.ok && from !== target) announce(`${name} ${from ? 'moved' : 'added'} to ${DROP_LABELS[target]}`);
+			return verdict;
+		});
+
 	const unknown = useMemo(() => {
 		if (!deck || !data) return [];
-		return SECTION_KEYS.flatMap((k) => deck[k].map((s) => s.card))
+		return [...SECTION_KEYS.flatMap((k) => deck[k].map((s) => s.card)), ...(deck.champion ? [deck.champion] : [])]
 			.filter((slug) => !isKnown(data.idx, slug))
 			.map((slug) => data.bySlug.get(slug)?.name ?? slug)
 			.filter((n, i, all) => all.indexOf(n) === i);
 	}, [deck, data]);
 
 	const ready = status === 'ready' && deck && data && idx;
-	const totalCopies = deck ? SECTION_KEYS.reduce((sum, key) => sum + sectionTotal(deck[key]), 0) : 0;
+	useHidingBars(appRef, Boolean(ready));
+	const totalCopies = deck ? deckTotalCopies(deck) : 0;
 	const legendColors = deck && idx ? (legendDomains(deck, idx) ?? []) : [];
 
 	return (
@@ -89,17 +118,17 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 			<DeckBar
 				name={ready ? deck.name : null}
 				fallbackTitle={status === 'none' ? 'Deck manager' : 'Deck'}
-				fallbackMeta={status === 'none' ? 'Open a deck from your deck list, or create one there first — decks always live in your browser.' : '0 cards'}
+				fallbackMeta={status === 'none' ? 'Open a deck from your deck list, or create one there first — decks always live in your browser.' : undefined}
 				shared={shared}
 				legal={legal}
 				legality={ready ? <LegalityChecklist deck={deck} idx={idx} /> : null}
-				panes={<PaneSwitch layout={layout} onChange={setLayout} />}
-				totalCopies={totalCopies}
-				active={active}
 				onRename={(name) => {
 					const done = store().renameOpen(name);
 					if (done) announce(`Deck renamed to ${store().open?.name ?? name}`);
 					return done;
+				}}
+				onCopyList={async () => {
+					if (deck && idx) await navigator.clipboard.writeText(deckListText(deck, idx));
 				}}
 				onShare={async () => {
 					if (!deck) return;
@@ -122,6 +151,8 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 			<p id="deck-live" ref={registerLiveRegion} className="sr-only" role="status" aria-live="polite" />
 
 			<CardPeek ref={peek} root={appRef} />
+
+			{ready && drag && !shared && <DropOverlay deck={deck} idx={idx} slug={drag.slug} from={drag.from} onDrop={(target) => drop(target, drag.slug)} />}
 
 			<div id="deck-storage-warning" hidden={!ready || shared || !problem} className="callout mt-4" data-tone="warning">
 				{problem}
@@ -147,6 +178,8 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 					Go to your decks
 				</a>
 			</div>
+
+			{ready && <PaneSwitch layout={layout} onChange={setLayout} />}
 
 			{/* The two working columns are equal on large screens, unless one is hidden; each sits in its own frame. */}
 			<div ref={appRef} id="deck-app" data-view={view} data-layout={layout} hidden={!ready} className="mt-1 grid min-h-0 flex-1 gap-6 lg:grid-cols-2 lg:gap-x-2">
@@ -205,8 +238,8 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 									setActive(section);
 									browserRef.current?.scrollTo({ top: 0 });
 								},
-								dragStart: (slug) => setDragging(slug),
-								dragEnd: () => setDragging(null),
+								dragStart: (slug) => startDrag(slug, null),
+								dragEnd: endDrag,
 							}}
 						/>
 						<aside ref={viewerRef} id="deck-viewer" aria-label="Deck" tabIndex={-1} className="min-h-0 min-w-0 flex flex-col">
@@ -249,22 +282,23 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 											}
 										}),
 									removeRow: (section, slug) => edit(() => store().removeRow(idx, section, slug)),
-									dropOn: (section, slug) =>
-										edit(() => {
-											setDragging(null);
-											const verdict = store().addTo(idx, section, slug);
-											if (!verdict.ok && verdict.why) flashSection(section, verdict.why);
-										}),
-									dropChampion: (slug, zone) =>
-										edit(() => {
-											setDragging(null);
-											if (fitsChampionZone(deck, idx, slug)) {
-												const verdict = store().placeChampion(idx, slug);
-												if (!verdict.ok) flashFace(zone, verdict.why);
-											} else if (isChampionUnit(idx, slug)) {
-												flashSection('legend', 'champion must match the legend');
-											}
-										}),
+									changeMaybe: (slug, delta) => edit(() => store().changeMaybe(idx, slug, delta)),
+									removeChampion: () => edit(() => store().drop(idx, 'remove-one', deck.champion ?? '', 'champion')),
+									dragStart: startDrag,
+									dragEnd: endDrag,
+									dropOn: (section, slug) => {
+										const verdict = drop(section, slug);
+										if (!verdict.ok && verdict.why) flashSection(section, verdict.why);
+									},
+									dropChampion: (slug, zone) => {
+										if (fitsChampionZone(deck, idx, slug)) {
+											const verdict = drop('champion', slug);
+											if (!verdict.ok) flashFace(zone, verdict.why);
+										} else {
+											endDrag();
+											if (isChampionUnit(idx, slug)) flashSection('legend', 'champion must match the legend');
+										}
+									},
 									toggleChampionPicking: () => {
 										// the pick is made in the card browser, so it has to be there
 										if (!picking && layout === 'deck') setLayout('both');

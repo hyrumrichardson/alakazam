@@ -7,8 +7,8 @@
 export const DECK_RULES = {
 	/** Legends in the Legend zone. */
 	legends: 1,
-	/** Cards in the main deck. */
-	mainSize: 40,
+	/** Cards in the main deck, beside the chosen champion. */
+	mainSize: 39,
 	/** Cards in the rune deck. */
 	runeSize: 12,
 	/** Battlefields, all distinct. */
@@ -21,7 +21,8 @@ export const DECK_RULES = {
 	maxCopies: 3,
 } as const;
 
-export const DECK_SCHEMA_VERSION = 1;
+/** 2: the chosen champion is a card of its own; in 1 its copy was also in `main`. */
+export const DECK_SCHEMA_VERSION = 2;
 
 /** Longest deck name the editor saves; the creation modal's `maxlength` is the
  *  same number (spec: deck names stay valid when renamed). */
@@ -66,9 +67,11 @@ export interface Deck {
 	main: DeckSlot[];
 	rune: DeckSlot[];
 	side: DeckSlot[];
-	/** Champion zone pick (spec: decks remember their champion pick): the
-	 *  champion-unit slug shown beside the legend. Optional — absent on decks
-	 *  stored before the zone existed; copies always live in `main`. */
+	/** Cards being considered. Not a section: they count toward nothing. Absent on
+	 *  decks stored before it existed. */
+	maybe?: DeckSlot[];
+	/** The chosen champion: one copy of this champion unit, beside the Legend and
+	 *  not in `main` (further copies are ordinary main-deck cards). */
 	champion?: string;
 	/** Optional: absent until the player fills in the deck's label. Not part of share links. */
 	label?: DeckLabel;
@@ -85,6 +88,15 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
 	rune: 'Rune deck',
 	side: 'Side deck',
 };
+
+/** Every place in a deck that holds cards: its sections and the Maybeboard. */
+export type DeckArea = SectionKey | 'maybe';
+
+export const AREA_LABELS: Record<DeckArea, string> = { ...SECTION_LABELS, maybe: 'Maybeboard' };
+
+export function slotsOf(deck: Deck, area: DeckArea): DeckSlot[] {
+	return deck[area] ?? [];
+}
 
 export const SECTION_ORDER: Record<SectionKey, number> = {
 	legend: 0,
@@ -125,7 +137,18 @@ export function sectionTotal(slots: DeckSlot[]): number {
 }
 
 export function deckTotalCopies(deck: Deck): number {
-	return SECTION_KEYS.reduce((sum, k) => sum + sectionTotal(deck[k]), 0);
+	return SECTION_KEYS.reduce((sum, k) => sum + sectionTotal(deck[k]), deck.champion ? 1 : 0);
+}
+
+/** A stored or shared deck in today's shape: up to version 1 the chosen
+ *  champion's copy was counted in the main deck, so it is taken out of there.
+ *  A pick with no copy left was already no pick. */
+export function upgradeDeck(deck: Deck): Deck {
+	if (deck.schemaVersion >= 2) return deck;
+	const { champion, ...rest } = deck;
+	const next: Deck = { ...rest, schemaVersion: DECK_SCHEMA_VERSION };
+	const qty = champion ? qtyOf(deck.main, champion) : 0;
+	return champion && qty > 0 ? { ...next, champion, main: setQty(deck.main, champion, qty - 1) } : next;
 }
 
 export function createDeck(name: string, id: string, now: string): Deck {

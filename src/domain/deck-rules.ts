@@ -10,7 +10,9 @@ import {
 	type DeckSlot,
 	type SectionKey,
 	SECTION_KEYS,
+	qtyOf,
 	sectionTotal,
+	setQty,
 } from './deck.ts';
 
 export interface CardInfo {
@@ -124,9 +126,21 @@ export function legendChampionTag(legendInfo: CardInfo | undefined, championTags
 	return legendInfo?.tags?.find((tag) => known.has(tag)) ?? legendInfo?.tags?.[0];
 }
 
+/** Whether a signature card belongs to the Legend's champion. Any other card
+ *  fits, and without a Legend there is nothing to hold a card against. */
+export function signatureFits(info: CardInfo, legendInfo: CardInfo | undefined, championTags: readonly string[]): boolean {
+	if (!legendInfo || !info.superTypes.includes('signature')) return true;
+	const tag = legendChampionTag(legendInfo, championTags);
+	return tag !== undefined && info.tags.includes(tag);
+}
+
 const CARD_SECTIONS: SectionKey[] = ['main', 'rune', 'side'];
 
-export function validate(deck: Deck, idx: DeckRuleIndexes): LegalityReport {
+export function validate(stored: Deck, idx: DeckRuleIndexes): LegalityReport {
+	// The chosen champion answers to every rule a main-deck card does, but the
+	// main deck's own size.
+	const { champion } = stored;
+	const deck: Deck = champion ? { ...stored, main: setQty(stored.main, champion, qtyOf(stored.main, champion) + 1) } : stored;
 	const infoOf = (slug: string) => idx.cards[slug];
 	const nameOf = (slug: string) => idx.names[slug] ?? slug;
 
@@ -149,7 +163,7 @@ export function validate(deck: Deck, idx: DeckRuleIndexes): LegalityReport {
 		failures: deck.legend.filter((slot) => slot.qty > 1).map((slot) => `${nameOf(slot.card)} (${slot.qty} copies — 1 max)`),
 	});
 
-	const mainCount = sectionTotal(deck.main);
+	const mainCount = sectionTotal(stored.main);
 	rules.push({
 		id: 'main-size',
 		label: `Main deck: exactly ${DECK_RULES.mainSize}`,
@@ -252,33 +266,28 @@ export function validate(deck: Deck, idx: DeckRuleIndexes): LegalityReport {
 		});
 	}
 
-	/* --- champion unit (units only, tag = the legend's first tag) --- */
+	/* --- chosen champion (a champion unit; tag = the legend's first tag) --- */
 
 	if (!legendInfo) {
 		rules.push({
 			id: 'champion-unit',
 			label: 'Champion unit',
 			status: 'pending',
-			detail: 'pends on the Legend — its name tag must match a main-deck unit',
+			detail: 'pends on the Legend — its name tag must match the chosen champion',
 			failures: [],
 		});
 	} else {
-		const championSlugs: string[] = [];
-		for (const [slug, qty] of slugCount(deck.main)) {
-			const info = infoOf(slug);
-			if (!info) continue;
-			const isChampion = info.types.includes('unit') && info.superTypes.includes('champion');
-			const tagMatches = info.tags.includes(legendTag ?? '');
-			if (isChampion && tagMatches) championSlugs.push(slug);
-			void qty;
-		}
+		const info = champion ? infoOf(champion) : undefined;
+		const matches = Boolean(info?.types.includes('unit') && info.superTypes.includes('champion') && info.tags.includes(legendTag ?? ''));
 		rules.push({
 			id: 'champion-unit',
 			label: 'Champion unit',
-			status: championSlugs.length ? 'pass' : 'fail',
-			detail: championSlugs.length
-				? `${championSlugs.length} champion unit${championSlugs.length > 1 ? 's' : ''} matching the Legend's tag`
-				: `no main-deck unit sharing the Legend's tag "${legendTag ?? ''}"`,
+			status: matches ? 'pass' : 'fail',
+			detail: matches
+				? "the chosen champion matches the Legend's tag"
+				: champion
+					? `the chosen champion does not share the Legend's tag "${legendTag ?? ''}"`
+					: `choose a champion unit with the Legend's tag "${legendTag ?? ''}"`,
 			failures: [],
 		});
 	}

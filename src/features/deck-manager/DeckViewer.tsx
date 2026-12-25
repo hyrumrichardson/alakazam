@@ -5,12 +5,19 @@
 // and the rune slider under the runes, then the battlefields; rolled up it is a
 // Legend preview, the slider and the battlefield count. "Main deck" holds the deck cards and the side deck. The
 // pieces live in ./viewer; this composes them.
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type DragEvent } from 'react';
 import { SECTION_KEYS, sectionTarget, sectionTotal, type Deck, type SectionKey } from '../../domain/deck.ts';
+import type { DropSource } from '../../domain/deck-drop.ts';
 import type { DeckRuleIndexes } from '../../domain/deck-rules.ts';
 import type { GridEntry } from '../../domain/grid-item.ts';
 import { useCurrentAddress } from '../../ui/hooks/useCurrentAddress.ts';
+import { useCardScale } from '../../ui/hooks/useCardScale.ts';
+import { useCardSort } from '../../ui/hooks/useCardSort.ts';
+import { CardSortControl } from '../../ui/molecules/CardSortControl.tsx';
+import { CardSizeButtons } from '../../ui/molecules/CardSizeButtons.tsx';
 import { Frame } from '../../ui/organisms/Frame.tsx';
+import { PowerNote } from './viewer/PowerNote.tsx';
+import { MaybeSection } from './viewer/MaybeSection.tsx';
 import { DeckSection } from './viewer/DeckSection.tsx';
 import { RuneSlider, type DomainInfo } from './viewer/RuneSlider.tsx';
 import { TableSummary } from './viewer/TableSummary.tsx';
@@ -86,8 +93,15 @@ function Ledger({ deck, active, onFocus }: { deck: Deck; active: SectionKey; onF
 	);
 }
 
+/** The deck's faces at the normal size, and the narrowest their counter fits on (rem). */
+const FACE = 6.5;
+const NARROWEST_FACE = 5.75;
+const DECK_LISTS = ['main', 'side', 'maybe'].map((rows) => `#deck-viewer ul[data-rows="${rows}"]`).join(', ');
+
 export function DeckViewer({ deck, shared, idx, bySlug, domains, active, championPicking, dragging, actions }: DeckViewerProps) {
 	const address = useCurrentAddress();
+	const columns = `repeat(auto-fill, minmax(min(100%, ${Math.max(NARROWEST_FACE, FACE * useCardScale('deck'))}rem), 1fr))`;
+	const sort = useCardSort('deck');
 	const [tableOpen, setTableOpen] = useState(true);
 	// Focusing a section that is folded away (a ledger tab, the browser's
 	// pills) opens the table first; adjusting state while rendering is the
@@ -113,13 +127,23 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 			championPicking={championPicking}
 			dragging={dragging}
 			address={address}
+			columns={columns}
+			sort={sort}
 			actions={actions}
 			extra={extra}
 		/>
 	);
+	/** Any card in a section can be dragged to another place; runes only follow their slider. */
+	const onDragStart = (event: DragEvent<HTMLElement>) => {
+		const row = (event.target as HTMLElement).closest<HTMLElement>('[data-slug][draggable="true"]');
+		const from = row?.closest<HTMLElement>('[data-rows]')?.dataset.rows as DropSource | undefined;
+		if (!row?.dataset.slug || !from) return;
+		event.dataTransfer.setData('text/plain', row.dataset.slug);
+		actions.dragStart(row.dataset.slug, from);
+	};
 	return (
 		<Frame tone="lit" className="deck-frame min-h-0 flex flex-1 flex-col">
-			<div className="sheet scroll-column min-h-0 flex-1 overflow-y-auto overscroll-contain">
+			<div className="sheet scroll-column min-h-0 flex-1 overflow-y-auto overscroll-contain" onDragStart={onDragStart} onDragEnd={actions.dragEnd}>
 				<Ledger deck={deck} active={active} onFocus={focusSection} />
 				<div className="sheet-sections">
 					<div role="group" aria-label="General info" className="sheet-group">
@@ -127,7 +151,7 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 						{tableOpen ? (
 							<div id={TABLE_ID} className="sheet-table">
 								{section('legend', (runeRows) => (
-									<div className="rune-bay">
+									<div className="rune-bay power-host">
 										<span className="rune-cap">
 											<span>Runes</span>
 											<span className="tnum">
@@ -138,6 +162,7 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 											{runeRows}
 										</ul>
 										<RuneSlider deck={deck} idx={idx} shared={shared} domains={domains} onSet={actions.setRuneRatio} />
+										<PowerNote deck={deck} bySlug={bySlug} domains={domains} />
 									</div>
 								))}
 								{section('battlefields')}
@@ -147,11 +172,18 @@ export function DeckViewer({ deck, shared, idx, bySlug, domains, active, champio
 						)}
 					</div>
 					<div role="group" aria-labelledby="sheet-main-title" className="sheet-group">
-						<h2 id="sheet-main-title" className="group-heading group-title">
-							Main deck
-						</h2>
+						<div className="group-title justify-between gap-3">
+							<h2 id="sheet-main-title" className="group-heading">
+								Main deck
+							</h2>
+							<div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 font-sans font-normal">
+								<CardSortControl area="deck" />
+								<CardSizeButtons area="deck" list={DECK_LISTS} base={FACE} min={NARROWEST_FACE / FACE} />
+							</div>
+						</div>
 						{section('main')}
 						{section('side')}
+						<MaybeSection deck={deck} idx={idx} bySlug={bySlug} shared={shared} address={address} columns={columns} sort={sort} onChangeQty={actions.changeMaybe} />
 					</div>
 				</div>
 			</div>

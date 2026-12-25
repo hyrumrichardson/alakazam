@@ -3,8 +3,9 @@
 // chips (the Legend's colors come preselected), plus how many cards are
 // revealed. Kept apart from the markup so the rules can be tested without it.
 import { useMemo, useState } from 'react';
+import { parseCardQuery } from '../../domain/card-search.ts';
 import { SECTION_CARD_TYPES, type SectionKey } from '../../domain/deck.ts';
-import { isLegalEverywhere, type DeckRuleIndexes } from '../../domain/deck-rules.ts';
+import { isLegalEverywhere, signatureFits, type DeckRuleIndexes } from '../../domain/deck-rules.ts';
 import { GRID_STEP, type GridEntry } from '../../domain/grid-item.ts';
 
 /** A Colorless card has no color to match: no chip, and never hidden by one. */
@@ -32,6 +33,12 @@ export function domainFilterApplies(section: SectionKey): boolean {
 }
 
 export interface FilterValues {
+	/** Also the cards the focused section cannot hold. */
+	everything?: boolean;
+	/** Also the cards banned in Constructed. */
+	banned?: boolean;
+	/** The deck's Legend: only its own champion's signature cards are listed. */
+	legend?: string;
 	q: string;
 	type: string;
 	rarity: string;
@@ -41,14 +48,22 @@ export interface FilterValues {
 
 /** The cards that pass the filters, in catalog order. */
 export function filterCards(searchable: Array<{ entry: GridEntry; text: string }>, idx: DeckRuleIndexes, active: SectionKey, f: FilterValues): GridEntry[] {
-	const q = f.q.trim().toLowerCase();
-	const byDomain = domainFilterApplies(active) && f.chosen.size > 0;
+	const query = parseCardQuery(f.q);
+	// colors asked for in the search replace the chips
+	const byDomain = domainFilterApplies(active) && f.chosen.size > 0 && !query.usesColor;
+	const allowed = SECTION_CARD_TYPES[active];
+	const legendInfo = f.legend ? idx.cards[f.legend] : undefined;
 	return searchable
 		.filter(({ entry, text }) => {
+			// a section lists what can go in it; tokens go in no deck
+			if (!f.everything && (entry.superTypes?.includes('token') || !entry.types.some((t) => allowed.includes(t)))) return false;
+			const facts = idx.cards[entry.slug];
+			if (!f.everything && facts && !signatureFits(facts, legendInfo, idx.championTags)) return false;
+			if (!f.banned && facts?.banned) return false;
 			if (f.type && !entry.types.includes(f.type)) return false;
 			if (f.rarity && !entry.rarities.includes(f.rarity)) return false;
 			if (f.set && !entry.sets.includes(f.set)) return false;
-			if (q && !entry.name.toLowerCase().includes(q) && !text.includes(q)) return false;
+			if (!query.matches(entry, text)) return false;
 			if (byDomain) {
 				const info = idx.cards[entry.slug];
 				if (!info) return false; // unknown cards fail the checker anyway
@@ -66,14 +81,18 @@ export interface BrowserFiltersInput {
 	idx: DeckRuleIndexes;
 	domains: DomainEntry[];
 	legendColors: string[];
+	/** The deck's Legend, if placed. */
+	legend?: string;
 	active: SectionKey;
 	/** Called after any filter change (the browser scrolls back to the top). */
 	onChange?: () => void;
 }
 
-export function useBrowserFilters({ cards, searchable, idx, domains, legendColors, active, onChange }: BrowserFiltersInput) {
+export function useBrowserFilters({ cards, searchable, idx, domains, legendColors, legend, active, onChange }: BrowserFiltersInput) {
 	const [q, setQ] = useState('');
 	const [type, setTypeValue] = useState(presetType(active));
+	const [everything, setEverything] = useState(false);
+	const [banned, setBannedValue] = useState(false);
 	const [typeFor, setTypeFor] = useState(active);
 	const [rarity, setRarityValue] = useState('');
 	const [set, setSetValue] = useState('');
@@ -85,6 +104,7 @@ export function useBrowserFilters({ cards, searchable, idx, domains, legendColor
 	if (typeFor !== active) {
 		setTypeFor(active);
 		setTypeValue(presetType(active));
+		setEverything(false);
 		setShown(GRID_STEP);
 	}
 
@@ -95,7 +115,7 @@ export function useBrowserFilters({ cards, searchable, idx, domains, legendColor
 		onChange?.();
 	};
 
-	const results = useMemo(() => filterCards(searchable, idx, active, { q, type, rarity, set, chosen }), [searchable, idx, active, q, type, rarity, set, chosen]);
+	const results = useMemo(() => filterCards(searchable, idx, active, { everything, banned, legend, q, type, rarity, set, chosen }), [searchable, idx, active, everything, banned, legend, q, type, rarity, set, chosen]);
 
 	const typeOptions = useMemo(() => [...new Set(cards.flatMap((e) => e.types))].filter((t) => SECTION_CARD_TYPES[active].includes(t)), [cards, active]);
 	const rarityOptions = useMemo(() => {
@@ -104,11 +124,12 @@ export function useBrowserFilters({ cards, searchable, idx, domains, legendColor
 	}, [cards]);
 	const setOptions = useMemo(() => [...new Set(cards.flatMap((e) => e.sets))].sort(), [cards]);
 
-	const domainApplies = domainFilterApplies(active);
-	const filtering = Boolean(q.trim() || type || rarity || set || (active !== 'battlefields' && chosen.size > 0));
+	const query = useMemo(() => parseCardQuery(q), [q]);
+	const domainApplies = domainFilterApplies(active) && !query.usesColor;
+	const filtering = results.length !== cards.length;
 	// How many of the dropdown's filters are set: type (when it is not just the
-	// section's own preset), rarity, set, and the domains (as one).
-	const activeCount = [type && type !== presetType(active), rarity, set, domainApplies && chosen.size > 0].filter(Boolean).length;
+	// section's own preset), rarity, set, banned cards, and the domains (as one).
+	const activeCount = [type && type !== presetType(active), rarity, set, banned, domainApplies && chosen.size > 0].filter(Boolean).length;
 
 	return {
 		q,
@@ -119,6 +140,9 @@ export function useBrowserFilters({ cards, searchable, idx, domains, legendColor
 		shown,
 		results,
 		filtering,
+		ignored: query.ignored,
+		everything,
+		banned,
 		activeCount,
 		domainApplies,
 		filterableDomains: domains.filter((d) => !NOT_A_FILTER.has(d.slug)),
@@ -130,6 +154,7 @@ export function useBrowserFilters({ cards, searchable, idx, domains, legendColor
 		setType: (value: string) => changed(() => setTypeValue(value)),
 		setRarity: (value: string) => changed(() => setRarityValue(value)),
 		setSet: (value: string) => changed(() => setSetValue(value)),
+		setBanned: (value: boolean) => changed(() => setBannedValue(value)),
 		toggleDomain: (slug: string) =>
 			changed(() =>
 				setChosen((current) => {
@@ -140,13 +165,25 @@ export function useBrowserFilters({ cards, searchable, idx, domains, legendColor
 				}),
 			),
 		/** Back to the section's own preset type (the focused pill pressed again). */
-		resetType: () => changed(() => setTypeValue(presetType(active))),
+		resetType: () =>
+			changed(() => {
+				setTypeValue(presetType(active));
+				setEverything(false);
+			}),
+		/** Every type of card, also those the focused section cannot hold. */
+		showEverything: () =>
+			changed(() => {
+				setTypeValue('');
+				setEverything(true);
+			}),
 		reset: () =>
 			changed(() => {
 				setQ('');
 				setRarityValue('');
 				setSetValue('');
 				setChosen(new Set());
+				setBannedValue(false);
+				setEverything(false);
 				setTypeValue(presetType(active));
 			}),
 		/** The list grew (scrolling near its end). */

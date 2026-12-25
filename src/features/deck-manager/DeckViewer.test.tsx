@@ -41,7 +41,7 @@ const DECK: Deck = {
 	name: 'Fox',
 	createdAt: '',
 	updatedAt: '',
-	schemaVersion: 1,
+	schemaVersion: 2,
 	legend: [{ card: 'fox', qty: 1 }],
 	battlefields: [],
 	main: [
@@ -60,6 +60,10 @@ function actions(): ViewerActions {
 	return {
 		changeQty: vi.fn(),
 		removeRow: vi.fn(),
+		removeChampion: vi.fn(),
+		changeMaybe: vi.fn(),
+		dragStart: vi.fn(),
+		dragEnd: vi.fn(),
 		dropOn: vi.fn(),
 		dropChampion: vi.fn(),
 		toggleChampionPicking: vi.fn(),
@@ -97,7 +101,7 @@ describe('DeckViewer', () => {
 	it('the ledger shows each section count against its target and marks the focused one', () => {
 		setup();
 		const cell = (key: string) => screen.getByRole('group', { name: 'Deck sections' }).querySelector(`[data-ledger-section="${key}"]`)!;
-		expect(cell('main')).toHaveTextContent('3/40');
+		expect(cell('main')).toHaveTextContent('3/39');
 		expect(cell('main')).toHaveAttribute('aria-pressed', 'true');
 		expect(cell('rune')).toHaveTextContent('12/12');
 		expect(cell('rune')).toHaveAttribute('aria-pressed', 'false');
@@ -120,12 +124,12 @@ describe('DeckViewer', () => {
 		expect(a.removeRow).toHaveBeenCalledWith('main', 'bolt');
 	});
 
-	it('the champion zone shows the pick with its copies, with no switch button', async () => {
+	it('the champion zone shows the chosen champion as one card, with no switch button', async () => {
 		const a = setup();
-		expect(screen.getByText('1 / 3')).toBeInTheDocument();
+		expect(screen.getByText('1 / 1')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /champion/i })).toBeNull();
 		await userEvent.click(screen.getByRole('button', { name: 'Remove Ahri, Alluring from the deck' }));
-		expect(a.removeRow).toHaveBeenCalledWith('main', 'ahri');
+		expect(a.removeChampion).toHaveBeenCalled();
 	});
 
 	it('an empty zone offers Select champion, and says it is picking when asked', () => {
@@ -137,13 +141,13 @@ describe('DeckViewer', () => {
 		const a = setup({ deck: { ...DECK, champion: undefined } });
 		await userEvent.click(screen.getByRole('button', { name: 'Select champion' }));
 		expect(a.toggleChampionPicking).toHaveBeenCalled();
-		expect(screen.getByText('0 / ≤ 3')).toBeInTheDocument();
+		expect(screen.getByText('0 / 1')).toBeInTheDocument();
 	});
 
 	it('a shared deck is read-only: counts only, no steppers, no ratio, no picking', () => {
 		setup({ shared: true });
 		expect(screen.queryByRole('button', { name: 'Add copy of Bolt' })).toBeNull();
-		expect(screen.queryByRole('slider')).toBeNull();
+		expect(screen.queryByRole('slider', { name: /Rune split/ })).toBeNull();
 		expect(screen.queryByRole('button', { name: /champion/i })).toBeNull();
 		const bolt = document.querySelector('[data-rows="main"] li[data-slug="bolt"]') as HTMLElement;
 		expect(within(bolt).getByText('2')).toHaveClass('count-chip');
@@ -210,14 +214,14 @@ describe('DeckViewer', () => {
 
 		it('moving the slider rebalances through the ratio action', () => {
 			const a = setup();
-			fireEvent.change(screen.getByRole('slider'), { target: { value: '8' } });
+			fireEvent.change(screen.getByRole('slider', { name: /Rune split/ }), { target: { value: '8' } });
 			expect(a.setRuneRatio).toHaveBeenCalledWith('mind', 4);
 			expect(a.setRuneRatio).toHaveBeenCalledWith('calm', 8);
 		});
 
 		it('shows the battlefields after (under) the rune slider', () => {
 			setup();
-			const slider = screen.getByRole('slider');
+			const slider = screen.getByRole('slider', { name: /Rune split/ });
 			const fields = document.querySelector('[data-section="battlefields"]')!;
 			expect(slider.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		});
@@ -240,7 +244,7 @@ describe('DeckViewer', () => {
 		it('a shared deck rolled up reads out the counts with no slider', async () => {
 			setup({ shared: true });
 			await userEvent.click(toggle());
-			expect(screen.queryByRole('slider')).toBeNull();
+			expect(screen.queryByRole('slider', { name: /Rune split/ })).toBeNull();
 			expect(document.querySelectorAll('[data-slider-end]')).toHaveLength(2);
 		});
 
@@ -271,8 +275,8 @@ describe('DeckViewer', () => {
 		const list = screen.getByRole('region', { name: 'Deck legality' });
 		const items = list.querySelectorAll('li');
 		expect(items.length).toBeGreaterThanOrEqual(10);
-		expect(list.querySelector('li[data-status="fail"]')).not.toBeNull(); // 3 of 40 main cards
-		expect(within(list).getByText('Main deck: exactly 40').closest('li')).toHaveAttribute('data-status', 'fail');
+		expect(list.querySelector('li[data-status="fail"]')).not.toBeNull(); // 3 of 39 main cards
+		expect(within(list).getByText('Main deck: exactly 39').closest('li')).toHaveAttribute('data-status', 'fail');
 		expect(within(list).getByText('Legend: exactly 1').closest('li')).toHaveAttribute('data-status', 'pass');
 	});
 });

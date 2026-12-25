@@ -13,7 +13,7 @@ The deck manager SHALL present every deck as five clearly separated sections —
 #### Scenario: Fresh deck shows the empty skeleton
 
 - **WHEN** a user opens a newly created deck
-- **THEN** all five sections are visible with their target counts (Legend 1, Main 40, Rune 12, Battlefields 3, Side at its limit) showing zero cards
+- **THEN** all five sections are visible with their target counts (Legend 1, Main 39, Rune 12, Battlefields 3, Side at its limit) showing zero cards
 
 ### Requirement: Deck sections accept only cards of the right card type
 
@@ -51,6 +51,38 @@ The system SHALL scope the browser to the section currently being edited — the
 
 - **WHEN** the user focuses or pill-selects the rune deck (its cards and slider sit in the Legend section)
 - **THEN** the browser presets show rune cards by default, and a card added from this view enters the rune deck
+
+#### Scenario: Main deck lists main-deck cards
+
+- **WHEN** the main deck or the side deck is focused
+- **THEN** the browser lists units, spells and gear only: no Legends, battlefields, runes or tokens, unless the user chooses "All"
+
+### Requirement: Banned cards are left out by default
+
+The card browser SHALL leave out cards banned in Constructed, under every section pill and All, until the user checks "Show banned cards" in Filters. Reset SHALL uncheck it. Banned cards already in the deck SHALL stay there, reported by the legality list.
+
+#### Scenario: Showing banned cards
+
+- **WHEN** a user checks "Show banned cards" in Filters
+- **THEN** the banned cards that pass the other filters join the list, and the Filters button counts it as a set filter
+
+### Requirement: Card size is adjustable
+
+The card browser, the deck's main and side cards, and the catalog grid SHALL each have a minus and a plus button for the card size. A press SHALL put one card more or one fewer in a row, up to a smallest and a largest size, each place SHALL remember its own size in the browser, and larger faces SHALL use a larger image.
+
+#### Scenario: Larger cards
+
+- **WHEN** a user presses plus in the card browser
+- **THEN** its cards grow and one fewer stands in a row, the deck's cards keep their size, and the size is the same after a reload
+
+### Requirement: Cards can be sorted
+
+The card browser and the deck SHALL each offer a sort by name, Energy, Might, Power, type, domain, rarity or set, ascending or descending, and SHALL each remember it in the browser. The deck's sort SHALL order its main, side and Maybeboard cards. Cards without the sorted value SHALL come last in both directions, and ties SHALL fall back to Energy, then name.
+
+#### Scenario: Deck by Energy
+
+- **WHEN** a user sorts the deck by Energy
+- **THEN** its main, side and Maybeboard cards each run from the lowest cost to the highest, and the card browser keeps its own order
 
 ### Requirement: Adding and removing copies
 
@@ -116,9 +148,36 @@ The deck manager SHALL let users drag browsed cards onto deck sections, placing 
 - **WHEN** a legend is dragged onto the Legend section that already holds a Legend
 - **THEN** no copy is placed and the drop is visibly refused
 
+### Requirement: Dragging a card offers its places
+
+While a card is dragged, from the card browser or from the deck, the deck manager SHALL show an overlay with one large drop zone for each place the card can go: Mainboard, Sideboard and Maybeboard for units, spells and gear; Battlefield and Maybeboard for battlefields; Legend and Maybeboard for Legends; Runes for runes; and Chosen champion as well for a champion unit carrying the Legend's tag that is not the pick already. The place a card is dragged from SHALL not be offered. A drop SHALL add one copy, or move one when the card came from the deck; a Legend SHALL replace the placed one. A zone that would refuse the card SHALL say why and take no drop. A card dragged from the deck SHALL also be offered Remove 1 and, with more than one copy there, Remove all, as separate zones; both take copies only from the section the card was dragged from.
+
+#### Scenario: Unit dragged from the browser
+
+- **WHEN** a user drags a unit and drops it on Sideboard
+- **THEN** the side deck gains one copy and the overlay closes
+
+#### Scenario: Card moved out of the Maybeboard
+
+- **WHEN** a user drags a Maybeboard card onto Mainboard
+- **THEN** one copy leaves the Maybeboard and enters the main deck
+
+#### Scenario: Drag let go elsewhere
+
+- **WHEN** the card is let go outside every zone and section
+- **THEN** the overlay closes and the deck is unchanged
+
+### Requirement: Maybeboard
+
+A deck SHALL have a Maybeboard for any card but runes, shown under the side deck, with the same copy controls. Its cards SHALL count toward no section, total or legality rule. It SHALL be saved with the deck and carried by share links; decks and links without one SHALL open unchanged.
+
+### Requirement: Signature cards follow the Legend
+
+Once a Legend is placed, the card browser SHALL list only the signature cards carrying that Legend's champion tag, unless the user chooses "All". Without a Legend, all SHALL be listed.
+
 ### Requirement: Copy chip overlays browser cards
 
-Each browsed card SHALL carry a copy-count chip overlaid on its art showing the deck's copy counts for that card (per section, or a marker when the card is unknown or not in the deck), with controls to increase or pull down copies directly from the chip.
+Each card face in the browser and the deck SHALL show its copy count, with the minus and plus beside it, at the top middle, between the printed Energy cost and Might. Each browsed card SHALL carry a copy-count chip overlaid on its art showing the deck's copy counts for that card (per section, or a marker when the card is unknown or not in the deck), with controls to increase or pull down copies directly from the chip.
 
 #### Scenario: Chip tracks deck state live
 
@@ -207,7 +266,7 @@ On large screens, the deck manager SHALL lay the card browser and deck viewer ou
 
 ### Requirement: Either column can be hidden
 
-On large screens, the deck bar SHALL offer a switch between the card browser only, both columns, and the deck viewer only. A column shown alone SHALL take the full working width, and the switch SHALL stay visible in every state. Both columns SHALL show when the deck manager opens. Hiding a column SHALL keep its search, filters and scroll position.
+On large screens, three small buttons in a row, laid over the top edge of the columns where their corners meet and taking no layout space, SHALL switch between the card browser only, both columns, and the deck viewer only. A column shown alone SHALL take the full working width, and the switch SHALL stay visible in every state. Both columns SHALL show when the deck manager opens. Hiding a column SHALL keep its search, filters and scroll position.
 
 #### Scenario: Deck only
 
@@ -297,27 +356,32 @@ The deck editor's browsed-card grid SHALL lay out from its container's actual wi
 
 ### Requirement: Champion zone beside the Legend
 
-The deck viewer SHALL provide a Champion zone directly to the right of the Legend. A deck has at most one Champion: a single champion-unit card sharing the Legend's champion tag, shown up to the standard copy cap of 3. Its copies live in the main deck, so collecting or pulling them updates the main deck exactly once for the counter and the legality rules. The zone stays empty until a champion is placed, and a placed champion is replaceable. While empty, the zone's slot is itself the control that starts picking; there is no separate select or switch button, and a placed champion is replaced by dropping another tag-matching champion on the zone or by removing it and picking again.
+The deck viewer SHALL provide a Champion zone directly to the right of the Legend. A deck has at most one chosen Champion: one copy of a champion unit sharing the Legend's champion tag. It SHALL be a card of its own, not one of the main deck's 39; further copies are ordinary main-deck cards, and all of them together stay within the copy limit. The zone stays empty until a champion is placed, and a placed champion is replaceable. While empty, the zone's slot is itself the control that starts picking; there is no separate select or switch button, and a placed champion is replaced by dropping another tag-matching champion on the zone or by removing it and picking again.
 
 #### Scenario: Placing the deck's champion
 
 - **WHEN** a user places a champion unit that shares the Legend's tag into the Champion zone
-- **THEN** the zone shows that champion card and the copy goes into the main deck, with the main-deck counter and legality reacting as for any main-deck addition
+- **THEN** the zone shows that champion card, the deck's total rises by one and the main-deck counter does not change
 
-#### Scenario: Playset counts in the main deck
+#### Scenario: Every copy is already in the main deck
 
-- **WHEN** a user raises the Champion zone's champion to all 3 copies
-- **THEN** the zone's counter shows 3 and the Main deck counter counts those 3 cards — exactly once, with no doubled counting and no copies duplicated in another section
+- **WHEN** a user chooses a champion whose allowed copies are all in the main deck
+- **THEN** one of those copies becomes the chosen champion
+
+#### Scenario: The Legend changes
+
+- **WHEN** a new Legend does not match the chosen champion
+- **THEN** the zone clears and the card becomes an ordinary main-deck card
 
 #### Scenario: Zone accepts only the Legend's tag
 
 - **WHEN** a user attempts to place a champion unit whose tag does not match the Legend's, or replaced Legend changes
 - **THEN** the zone refuses or clears as appropriate, and the deck views the correct champion placement per the tag rule
 
-#### Scenario: Copy chip lives on the champion card
+#### Scenario: Removing the champion
 
-- **WHEN** the user wants to adjust the champion's copy count or remove its copies
-- **THEN** the minus/count/plus and remove controls sit on the Champion card, and the Legend card presents no copy chip of its own while remaining replaceable by placing another legend
+- **WHEN** the user wants to take the champion out
+- **THEN** a remove control sits on the Champion card, which has no copy counter
 
 ### Requirement: Deck viewer presents the field zones
 
@@ -363,7 +427,7 @@ The deck library page SHALL present the description "Decks live in this browser 
 
 ### Requirement: Deck title is edited in place
 
-On the deck editor, the deck's title SHALL be editable where it is shown: a user can click it and type, and the new name is saved when they press Enter or when focus leaves the title. Pressing Escape SHALL discard the edit and restore the previous name. The "Rename" button SHALL remain and SHALL move focus into the title with its text selected, rather than opening a separate prompt.
+On the deck editor, the deck's title SHALL be editable where it is shown: a user can click it and type, and the new name is saved when they press Enter or when focus leaves the title. Pressing Escape SHALL discard the edit and restore the previous name. There SHALL be no separate "Rename" button.
 
 #### Scenario: Enter saves
 
@@ -379,11 +443,6 @@ On the deck editor, the deck's title SHALL be editable where it is shown: a user
 
 - **WHEN** a user edits the title and presses Escape
 - **THEN** the title returns to the name it had before the edit began and nothing is saved
-
-#### Scenario: Rename button opens the same editing state
-
-- **WHEN** a user presses the "Rename" button
-- **THEN** no dialog opens, the title takes focus with its whole text selected, and typing replaces the name
 
 #### Scenario: Keyboard users reach the title
 
@@ -416,7 +475,7 @@ A rename SHALL never leave a deck without a name: an empty or whitespace-only na
 
 ### Requirement: Editable title is recognisable
 
-The deck editor SHALL make it apparent that the title can be edited. On hover the title SHALL show a text cursor and a subtle highlight; while it is being edited it SHALL show the interface's focus treatment, and the deck bar's meta line SHALL read that Enter saves and Escape cancels. These cues SHALL NOT add height to the deck bar.
+The deck editor SHALL make it apparent that the title can be edited. On hover the title SHALL show a text cursor and a subtle highlight; while it is being edited it SHALL show the interface's focus treatment. Its tooltip SHALL say that Enter saves and Escape cancels. An open deck SHALL have no line under its title. These cues SHALL NOT add height to the deck bar.
 
 #### Scenario: Hover signals an editable title
 
@@ -426,7 +485,7 @@ The deck editor SHALL make it apparent that the title can be edited. On hover th
 #### Scenario: Editing explains how to finish
 
 - **WHEN** the title has focus for editing
-- **THEN** it shows the focus ring and the meta line reads "Enter to save · Esc to cancel"
+- **THEN** it shows the focus ring, and its tooltip names Enter and Esc
 
 #### Scenario: Cues add no height
 
@@ -435,21 +494,21 @@ The deck editor SHALL make it apparent that the title can be edited. On hover th
 
 ### Requirement: A saved rename is confirmed
 
-After a rename is saved, the deck bar's meta line SHALL briefly confirm it and then return to the deck's counts, and the new name SHALL be announced to assistive technology.
+After a rename is saved, the title SHALL show the new name, and it SHALL be announced to assistive technology.
 
 #### Scenario: A save is confirmed
 
 - **WHEN** a rename is saved
-- **THEN** the meta line shows a short "Saved" confirmation and then the deck's card count and focused section again, and the new name is announced by the page's status region
+- **THEN** the title shows the new name, and the new name is announced by the page's status region
 
 #### Scenario: Reduced motion
 
 - **WHEN** the user prefers reduced motion
-- **THEN** the hover highlight and the confirmation appear and disappear without animated transitions
+- **THEN** the hover highlight appears and disappears without animated transitions
 
 ### Requirement: Renaming does not disturb the deck views
 
-Saving a rename SHALL change only the deck's name. It SHALL NOT rebuild the deck sections, checklist, rune slider, card chips or Champion zone, and SHALL NOT dismiss or recreate any element other than the title and the meta line, so that the click that moved focus out of the title still takes effect.
+Saving a rename SHALL change only the deck's name. It SHALL NOT rebuild the deck sections, checklist, rune slider, card chips or Champion zone, and SHALL NOT dismiss or recreate any element other than the title, so that the click that moved focus out of the title still takes effect.
 
 #### Scenario: The click that ends the edit still lands
 
@@ -461,9 +520,27 @@ Saving a rename SHALL change only the deck's name. It SHALL NOT rebuild the deck
 - **WHEN** a deck is renamed
 - **THEN** its section contents, legality results and scroll positions are exactly as before
 
+### Requirement: The bars make room
+
+When a user scrolls down the card browser or the deck, the site header and the deck bar SHALL move out of the window and the columns SHALL take their room. While they are out, bringing the pointer to the window's top edge SHALL lay them over the page, without moving the columns, until the pointer leaves them; keyboard focus inside them SHALL do the same, and on a touch screen scrolling up. Scrolling a column back to its top SHALL put them back. A list too short to scroll in the taller column, and a scroll the user did not make (a filter change), SHALL not move them.
+
+#### Scenario: Reading down the cards
+
+- **WHEN** a user scrolls down the card browser and then moves the pointer to the top of the window
+- **THEN** the header and deck bar go away and the columns grow, then both show over the columns and can be used, and they go again when the pointer moves back to the cards
+
+### Requirement: Copy the decklist
+
+The deck bar SHALL have a "Copy decklist" button, also on a shared deck, that copies the whole deck as text in the form Rift Atlas imports: `Legend:`, `Champion:`, `MainDeck:`, `Battlefields:`, `Runes:` and `Sideboard:` headers, each followed by lines of a count and a card name, a Legend written with its champion's name. Empty sections and the Maybeboard SHALL be left out.
+
+#### Scenario: A copied list imports
+
+- **WHEN** a user copies the decklist of a complete deck and pastes it into Rift Atlas, or into this app's own import
+- **THEN** every line matches a card and the result is the same deck
+
 ### Requirement: Shared decks keep a read-only title
 
-A deck opened from a shared link SHALL show its title as plain text: no hover highlight, no text cursor, no focus stop for editing, and no "Rename" button. Adopting the deck with "Save as my deck" SHALL make the title editable at once.
+A deck opened from a shared link SHALL show its title as plain text: no hover highlight, no text cursor, and no focus stop for editing. Adopting the deck with "Save as my deck" SHALL make the title editable at once.
 
 #### Scenario: Shared title is not editable
 
@@ -473,7 +550,7 @@ A deck opened from a shared link SHALL show its title as plain text: no hover hi
 #### Scenario: Saving a shared deck enables editing
 
 - **WHEN** a user presses "Save as my deck" on a shared deck
-- **THEN** the title becomes editable and the "Rename" button appears
+- **THEN** the title becomes editable
 
 ### Requirement: The deck zone has General info and Main deck groups
 
@@ -496,6 +573,15 @@ The rune split SHALL be one range slider with the Legend's two colors at its two
 - **GIVEN** a Legend of two colors
 - **WHEN** the user moves the slider so the first color has 8
 - **THEN** the rune deck holds 8 runes of the first color and 4 of the second
+
+### Requirement: Runes show the Power they pay for
+
+While the runes are hovered, or the rune slider has focus, the deck viewer SHALL show how much Power of each color the printed costs of the main deck and the chosen champion add up to, by copy, with the number of cards asking for it. The Power of a card of two colors SHALL be listed apart, under both colors. Side deck and Maybeboard cards, and extra costs in rules text, SHALL not count.
+
+#### Scenario: Hovering the runes
+
+- **WHEN** a user hovers the runes of a Calm and Mind deck
+- **THEN** the Calm and Mind Power totals show, and a total payable with either when the deck has two-color cards
 
 ### Requirement: A Legend change re-colors the rune deck
 

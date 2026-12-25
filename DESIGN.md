@@ -126,8 +126,8 @@ repeated inside panels.
   cards slide under its foot through a short fade that comes in only once the column
   has scrolled (`.browser-chrome`, mirroring the frame's foot fade). No grip or drag
   resizes either column.
-- At `lg` three pills in the deck bar (`PaneSwitch`: Cards only, Both, Deck only) can hide
-  either column; the one left takes the whole width. Both show when the page opens.
+- At `lg` three small glyph buttons in a row over the frames' top edge, where their corners meet, taking no room (`PaneSwitch`: Cards only, Both,
+  Deck only) can hide either column; the one left takes the whole width. Both show when the page opens.
 - Below `lg` the Deck / Back to cards buttons swap the browser and the deck as
   panes, so the deck is never buried behind an endless list. Each pane fills the
   same working height and scrolls inside its own frame; hiding one pane keeps
@@ -142,7 +142,7 @@ repeated inside panels.
   separate Rune deck section. Below 30rem (container query on `.sheet`) the pair
   and the runes stack. Battlefields share one row three across
   (`.battlefield-row`). From 58rem the battlefields stand beside the Legend
-  section instead of under it. The rune cards' foot is their count and remove only,
+  section instead of under it. The rune cards' foot is their remove button only,
   since the slider sets the counts.
   The empty Champion slot is itself the picking button
   (`.champion-slot`, lit gold while picking); there is no select or switch
@@ -219,14 +219,11 @@ the header branch are module territory. Either way, colors come from the tokens
   title: `.deck-name-input` inside the `<h1>`, same 24/600 display face, no box at
   rest, but a generous click zone (about 46px high, at least 12rem wide and
   reaching 3.5rem past the end of the name, its left edge on the panels' edge and
-  the name inset to line up with the panel content;
-  the meta line takes the same inset, and the bar keeps its height). Hover gives a 7% wash, a text cursor and `title="Rename deck"`; editing
-  gives the one gold focus ring, selects the whole name, and the meta line reads
-  "Enter to save · Esc to cancel". Enter or leaving the field saves (Escape
-  cancels; blank or unchanged keeps the old name); a save shows "Saved ✓" in the
-  meta line for 1.6s, then the counts return. The **Rename** button stays and only
-  moves focus into the field. These cues live in the existing meta line, so the
-  bar never grows. A shared deck shows the plain `.deck-name-text` and no Rename.
+  the name inset to line up with the panel content). Hover gives a 7% wash, a text cursor and a tooltip naming Enter and Esc; editing
+  gives the one gold focus ring, selects the whole name. Enter or leaving the field saves (Escape
+  cancels; blank or unchanged keeps the old name). An open
+  deck has no line under its title and no Rename button. A shared deck shows the
+  plain `.deck-name-text`.
 - **Pills / chips** — `.pill` with `aria-pressed` carrying the selected state. A pill
   is the default button's plate cut to a chip (same walnut fill and lamp-lit top,
   quieter at rest); when on it is lit sap, exactly as a pressed toggle button is, with
@@ -280,7 +277,7 @@ the header branch are module territory. Either way, colors come from the tokens
   a dark text edge that keeps a bare word readable over any art, so it needs no
   plate; and
   `--card-foot-fade`, a
-  dark fade rising from a card's foot behind its - count + row (`.face-bar`) and a
+  dark fade rising from a card's foot behind its remove button (`.face-bar`; minus, count and plus are one pill at the top, `.count-bar`, between the printed cost and might) and a
   picker card's name. The only plates left on a card are the deck tile's pills, one
   shape for both: the Legal / Not legal verdict (`.deck-badge`, top-right) and the
   Rename / Delete / Keep actions (`.tile-action`, top-left, on hover; the delete

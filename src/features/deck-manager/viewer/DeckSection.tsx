@@ -4,8 +4,9 @@
 // drop target: it lights up for a card it would accept.
 import { useState, type DragEvent, type ReactNode } from 'react';
 import { SECTION_LABELS, sectionTarget, sectionTotal, type Deck, type SectionKey } from '../../../domain/deck.ts';
-import { canAdd } from '../../../domain/deck-editing.ts';
+import { canAdd, runesInOrder } from '../../../domain/deck-editing.ts';
 import type { DeckRuleIndexes } from '../../../domain/deck-rules.ts';
+import { sortSlots, type CardSort } from '../../../domain/card-sort.ts';
 import type { GridEntry } from '../../../domain/grid-item.ts';
 import { ChampionZone } from './ChampionZone.tsx';
 import { SectionRow } from './SectionRow.tsx';
@@ -14,7 +15,7 @@ import type { ViewerActions } from './viewer-actions.ts';
 const SECTION_HINT: Record<SectionKey, string> = {
 	legend: 'Place one Legend from the browser.',
 	battlefields: 'Pick three different battlefields.',
-	main: 'Add units, spells, and gear — 40 cards.',
+	main: 'Add units, spells, and gear — 39 cards.',
 	rune: 'Place a Legend; its colors set the runes.',
 	side: 'Up to 10 optional cards.',
 };
@@ -33,12 +34,16 @@ export interface DeckSectionProps {
 	dragging: string | null;
 	/** This page's address, so card pages can link back to this deck. */
 	address: string;
+	/** The grid columns of the deck's card size. */
+	columns: string;
+	/** The order of the main and side cards. */
+	sort: CardSort;
 	actions: ViewerActions;
 	/** Legend only: given the rune cards, the content shown after the Legend and Champion. */
 	extra?: (runeRows: ReactNode) => ReactNode;
 }
 
-export function DeckSection({ section, deck, idx, bySlug, shared, active, championPicking, dragging, address, actions, extra }: DeckSectionProps) {
+export function DeckSection({ section, deck, idx, bySlug, shared, active, championPicking, dragging, address, columns, sort, actions, extra }: DeckSectionProps) {
 	const [accept, setAccept] = useState(false);
 	const { exact, cap } = sectionTarget(section);
 
@@ -54,7 +59,7 @@ export function DeckSection({ section, deck, idx, bySlug, shared, active, champi
 	}
 
 	const rowsOf = (key: SectionKey) => {
-		const slots = deck[key].slice().sort((a, b) => a.card.localeCompare(b.card));
+		const slots = key === 'main' || key === 'side' ? sortSlots(deck[key], bySlug, sort) : key === 'rune' ? runesInOrder(deck, idx) : deck[key].slice().sort((a, b) => a.card.localeCompare(b.card));
 		return slots.length ? (
 			slots.map((slot) => (
 				<SectionRow
@@ -118,8 +123,7 @@ export function DeckSection({ section, deck, idx, bySlug, shared, active, champi
 								shared={shared}
 								picking={championPicking}
 								dragging={dragging}
-								onChangeQty={(delta, from) => actions.changeQty('main', deck.champion ?? '', delta, from)}
-								onRemove={() => actions.removeRow('main', deck.champion ?? '')}
+								onRemove={actions.removeChampion}
 								onDrop={actions.dropChampion}
 								onTogglePicking={actions.toggleChampionPicking}
 							/>
@@ -131,7 +135,7 @@ export function DeckSection({ section, deck, idx, bySlug, shared, active, champi
 						{rows}
 					</ul>
 				) : (
-					<ul data-rows={section} className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1.5">
+					<ul data-rows={section} className="grid gap-1.5" style={{ gridTemplateColumns: columns }}>
 						{rows}
 					</ul>
 				)}

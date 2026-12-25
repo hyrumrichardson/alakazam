@@ -70,7 +70,7 @@ The system SHALL let users paste a deck as plain text on the Decks page and save
 #### Scenario: Import a complete list
 
 - **WHEN** a user pastes a complete list and accepts
-- **THEN** a new deck with those cards is saved and opens in the deck manager, with the listed champion in the Champion zone and counted in the main deck
+- **THEN** a new deck with those cards is saved and opens in the deck manager, with the listed champion in the Champion zone, apart from the main deck
 
 #### Scenario: A line matches no card
 
@@ -151,7 +151,7 @@ The system SHALL encode a complete deck — name, cards, quantities, section pla
 #### Scenario: Shared champion reconstructs the zone
 
 - **WHEN** a shared link carries the deck's champion pick and the opener's snapshot knows the card
-- **THEN** the reopened deck shows that champion in the zone with its copies counted as main-deck copies exactly as the sharer's deck did
+- **THEN** the reopened deck shows that champion in the zone, apart from the main deck; a link or stored deck from before the champion was a card of its own opens with that copy taken out of its main deck
 
 ### Requirement: Saving a viewed shared deck
 

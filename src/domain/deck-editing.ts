@@ -5,7 +5,7 @@
 // rules. Pure: every function takes the deck and the rule indexes and returns a
 // new deck or a verdict; nothing here touches the DOM or storage.
 
-import { DECK_RULES, qtyOf, SECTION_CARD_TYPES, setQty, type Deck, type SectionKey } from './deck.ts';
+import { DECK_RULES, qtyOf, SECTION_CARD_TYPES, setQty, type Deck, type DeckSlot, type SectionKey } from './deck.ts';
 import { legendChampionTag, type DeckRuleIndexes } from './deck-rules.ts';
 
 export interface Verdict {
@@ -47,7 +47,9 @@ export function canAdd(deck: Deck, idx: DeckRuleIndexes, section: SectionKey, sl
 		case 'main':
 		case 'side': {
 			const limit = copyLimit(idx, slug);
-			return qtyOf(deck[section], slug) + 1 > limit ? { ok: false, why: `copy limit ${limit}` } : OK;
+			// the chosen champion is one of the main deck's allowed copies
+			const chosen = section === 'main' && deck.champion === slug ? 1 : 0;
+			return qtyOf(deck[section], slug) + chosen + 1 > limit ? { ok: false, why: `copy limit ${limit}` } : OK;
 		}
 		case 'rune':
 			return OK; // the rune ratio is uncapped by rule
@@ -84,22 +86,34 @@ export function fitsChampionZone(deck: Deck, idx: DeckRuleIndexes, slug: string)
 	return isChampionUnit(idx, slug) && Boolean(tag && idx.cards[slug]?.tags.includes(tag));
 }
 
-/** After any change: the pick follows its main-deck copies and the Legend's
- *  tag, so it clears when its copies all leave or the Legend stops matching. */
+/** After any change: a champion that no longer matches the Legend goes back to
+ *  the main deck as an ordinary card. */
 export function settleChampion(deck: Deck, idx: DeckRuleIndexes): Deck {
-	if (deck.champion && (qtyOf(deck.main, deck.champion) === 0 || !fitsChampionZone(deck, idx, deck.champion))) {
-		const { champion: _gone, ...rest } = deck;
-		return rest;
-	}
-	return deck;
+	if (!deck.champion || fitsChampionZone(deck, idx, deck.champion)) return deck;
+	const { champion, ...rest } = deck;
+	return withQty(rest, 'main', champion, qtyOf(rest.main, champion) + 1);
 }
 
-/** Places the champion pick and one main-deck copy in one change. */
+/** Chooses the champion, replacing the one there. With every allowed copy
+ *  already in the main deck, one of those becomes the champion. */
 export function placeChampion(deck: Deck, idx: DeckRuleIndexes, slug: string): { deck: Deck; verdict: Verdict } {
 	if (!fitsChampionZone(deck, idx, slug)) return { deck, verdict: { ok: false, why: 'champion must match the legend' } };
-	const verdict = canAdd(deck, idx, 'main', slug);
-	if (!verdict.ok) return { deck, verdict };
-	return { deck: { ...withQty(deck, 'main', slug, qtyOf(deck.main, slug) + 1), champion: slug }, verdict: OK };
+	if (deck.champion === slug) return { deck, verdict: { ok: false, why: 'already the chosen champion' } };
+	const inMain = qtyOf(deck.main, slug);
+	const rest = canAdd(deck, idx, 'main', slug).ok || inMain === 0 ? deck : withQty(deck, 'main', slug, inMain - 1);
+	return { deck: { ...rest, champion: slug }, verdict: OK };
+}
+
+/** The one order of rune colors: the rune cards and the split under them both
+ *  follow it, so left is always the same color in both. */
+export function byRuneOrder(a: string, b: string): number {
+	return a.localeCompare(b);
+}
+
+/** The rune deck's rows, by color. */
+export function runesInOrder(deck: Deck, idx: DeckRuleIndexes): DeckSlot[] {
+	const color = (slot: DeckSlot) => idx.cards[slot.card]?.domains[0] ?? '';
+	return deck.rune.slice().sort((a, b) => byRuneOrder(color(a), color(b)) || a.card.localeCompare(b.card));
 }
 
 /** Copies of a color across the rune deck. */

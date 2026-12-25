@@ -1,6 +1,7 @@
 // The grid's browsing state and how it maps to the URL (card-catalog-browser
 // spec: "The page URL SHALL encode the current search text and each applied
 // filter"). Pure, so it is tested without a browser.
+import { foldText, type CardQuery } from '../../domain/card-search.ts';
 import { GRID_STEP, type GridEntry } from '../../domain/grid-item.ts';
 
 export interface GridFilters {
@@ -17,26 +18,25 @@ export function isFiltered(f: GridFilters): boolean {
 	return Boolean(f.q.trim() || f.type || f.rarity || f.set);
 }
 
-/** Lower-cased search text per entry, computed once. */
+/** Folded search text per entry, computed once. */
 export interface Searchable {
 	entry: GridEntry;
 	text: string;
-	name: string;
 }
 
 export function searchable(entries: GridEntry[]): Searchable[] {
-	return entries.map((entry) => ({ entry, text: (entry.text ?? '').toLowerCase(), name: entry.name.toLowerCase() }));
+	return entries.map((entry) => ({ entry, text: foldText(entry.text ?? '') }));
 }
 
-export function filterEntries(items: Searchable[], f: GridFilters): GridEntry[] {
-	const q = f.q.trim().toLowerCase();
+/** `query` is `f.q`, parsed. */
+export function filterEntries(items: Searchable[], f: GridFilters, query: CardQuery): GridEntry[] {
 	return items
 		.filter(
-			({ entry, text, name }) =>
+			({ entry, text }) =>
 				(!f.type || entry.types.includes(f.type)) &&
 				(!f.rarity || entry.rarities.includes(f.rarity)) &&
 				(!f.set || entry.sets.includes(f.set)) &&
-				(!q || name.includes(q) || text.includes(q)),
+				query.matches(entry, text),
 		)
 		.map(({ entry }) => entry);
 }

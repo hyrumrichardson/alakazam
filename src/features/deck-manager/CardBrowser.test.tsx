@@ -120,7 +120,7 @@ describe('CardBrowser', () => {
 	it('the Legend section ignores the domain filter, and its list is legends only', () => {
 		render(<CardBrowser {...props({ active: 'legend' })} />);
 		expect(faces()).toEqual([]); // no legend cards in this fixture
-		expect(screen.getByText('No cards match the filters.')).toBeVisible();
+		expect(screen.getByText(/^No cards match the filters\./)).toBeVisible();
 	});
 
 	it('clicks reach the actions: face, plus, minus', async () => {

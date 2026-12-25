@@ -35,9 +35,9 @@ const deckWith = (legend: string, main: string[]): Deck => ({
 	main: main.map((card) => ({ card, qty: 1 })),
 });
 
-/** What the legality checklist says about this one card in the main deck. */
+/** What the legality checklist says about this card as the chosen champion. */
 function checklistAccepts(legend: string, slug: string): boolean {
-	const rule = validate(deckWith(legend, [slug]), IDX).rules.find((r) => r.id === 'champion-unit')!;
+	const rule = validate({ ...deckWith(legend, []), champion: slug }, IDX).rules.find((r) => r.id === 'champion-unit')!;
 	return rule.status === 'pass';
 }
 
@@ -249,5 +249,16 @@ describe('a Legend change re-colors the rune deck', () => {
 			['chaos', 4],
 		]);
 		expect(recolorRunesForLegend(before, { ...IDX_RUNES, cards })).toBe(before);
+	});
+});
+
+describe('rune order', () => {
+	it('sorts rune cards by color, as the split under them does', async () => {
+		const { byRuneOrder, runesInOrder } = await import('./deck-editing.ts');
+		const rune = (domain: string) => ({ types: ['rune'], superTypes: [], domains: [domain], tags: [], maxCopiesOverride: null, banned: false });
+		const idx = { cards: { 'a-odd-rune': rune('order'), 'mind-rune': rune('mind') }, names: {}, championTags: [] };
+		const deck = { rune: [{ card: 'a-odd-rune', qty: 5 }, { card: 'mind-rune', qty: 7 }] } as unknown as Parameters<typeof runesInOrder>[0];
+		expect(runesInOrder(deck, idx).map((slot) => slot.card)).toEqual(['mind-rune', 'a-odd-rune']);
+		expect(['order', 'mind'].sort(byRuneOrder)).toEqual(['mind', 'order']);
 	});
 });

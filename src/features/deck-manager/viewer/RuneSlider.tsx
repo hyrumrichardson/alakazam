@@ -1,5 +1,5 @@
 // The rune split as one slider (deck-manager spec): the Legend's two colors
-// sit at the two ends, each end showing that domain's emblem and its rune
+// sit at the two ends in the order of the rune cards above, each end showing that domain's emblem and its rune
 // count; the thumb is where the rune deck divides between them. It is the
 // only control for the amounts: moving it rewrites both colors through the
 // `setRuneRatio` rule, so the total stays at the rune-deck size. With one
@@ -7,7 +7,7 @@
 // renders nothing (the section says to place one).
 import type { CSSProperties } from 'react';
 import { DECK_RULES, type Deck } from '../../../domain/deck.ts';
-import { legendDomains, runeCopiesFor } from '../../../domain/deck-editing.ts';
+import { byRuneOrder, legendDomains, runeCopiesFor } from '../../../domain/deck-editing.ts';
 import type { DeckRuleIndexes } from '../../../domain/deck-rules.ts';
 import { DomainEmblem } from '../../../ui/atoms/DomainEmblem.tsx';
 
@@ -39,7 +39,7 @@ export interface RuneSliderProps {
 const hue = (domain: string | undefined) => (domain ? DOMAIN_COLORS[domain] : undefined) ?? '#98a3af';
 
 export function RuneSlider({ deck, idx, shared, domains, onSet }: RuneSliderProps) {
-	const colors = [...new Set(legendDomains(deck, idx) ?? [])];
+	const colors = [...new Set(legendDomains(deck, idx) ?? [])].sort(byRuneOrder);
 	if (colors.length === 0) return null;
 	const entry = (domain: string) => domains.find((d) => d.slug === domain);
 	const label = (domain: string) => entry(domain)?.label ?? domain;

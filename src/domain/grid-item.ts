@@ -28,6 +28,20 @@ export interface GridEntry extends GridItemData {
 	variants: number;
 	/** Name plus printed text, for free-text search. */
 	text: string;
+	/* What the search syntax asks about (card-search.ts); absent when a card has none. */
+	energy?: number;
+	might?: number;
+	power?: number;
+	domains?: string[];
+	superTypes?: string[];
+	tags?: string[];
+	keywords?: string[];
+}
+
+/** Whether a list holds battlefields only. They are printed lying down, so such
+ *  a list draws them that way; among upright cards they stand on their side. */
+export function allLandscape(items: readonly GridItemData[]): boolean {
+	return items.length > 0 && items.every((item) => item.art?.rotate);
 }
 
 /** One reveal step / initial static window. 60 fills whole rows at every

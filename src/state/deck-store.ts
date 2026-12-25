@@ -19,6 +19,7 @@ import {
 	withQty,
 	type Verdict,
 } from '../domain/deck-editing.ts';
+import { dropCard, withArea, type DropSource, type DropTarget } from '../domain/deck-drop.ts';
 import type { DeckRuleIndexes } from '../domain/deck-rules.ts';
 import type { DeckRepository } from '../domain/repositories/deck-repository.ts';
 import { localStorageDeckRepository } from '../domain/repositories/local-storage-deck-repository.ts';
@@ -67,6 +68,9 @@ export interface DeckStoreState {
 	/** The browser chip's minus: natural section first, then wherever copies live. */
 	pullFromAny(idx: DeckRuleIndexes, slug: string): Verdict & { section: SectionKey | null };
 	placeChampion(idx: DeckRuleIndexes, slug: string): Verdict;
+	/** A dragged card let go on a place: added, or moved when it came from the deck. */
+	drop(idx: DeckRuleIndexes, target: DropTarget, slug: string, from: DropSource | null): Verdict;
+	changeMaybe(idx: DeckRuleIndexes, slug: string, delta: number): void;
 	setRuneRatio(idx: DeckRuleIndexes, domain: string, target: number): void;
 	/** Seeds the default rune split for a fresh deck with a Legend. */
 	seedRunes(idx: DeckRuleIndexes): void;
@@ -204,6 +208,7 @@ export function createDeckStore(repo: DeckRepository): StoreApi<DeckStoreState> 
 						return { ...OK, section };
 					}
 				}
+				if (deck.champion === slug) return { ...get().drop(idx, 'remove-one', slug, 'champion'), section: 'legend' };
 				return { ok: false, why: 'no copies in the deck', section: routed ?? 'main' };
 			},
 			placeChampion(idx, slug) {
@@ -212,6 +217,17 @@ export function createDeckStore(repo: DeckRepository): StoreApi<DeckStoreState> 
 				const result = placeChampionRule(deck, idx, slug);
 				if (result.verdict.ok) commit(idx, result.deck);
 				return result.verdict;
+			},
+			drop(idx, target, slug, from) {
+				const deck = editable();
+				if (!deck) return { ok: false, why: '' };
+				const result = dropCard(deck, idx, target, slug, from);
+				if (result.deck !== deck) commit(idx, result.deck);
+				return result.verdict;
+			},
+			changeMaybe(idx, slug, delta) {
+				const deck = editable();
+				if (deck) commit(idx, withArea(deck, 'maybe', slug, qtyOf(deck.maybe ?? [], slug) + delta));
 			},
 			setRuneRatio(idx, domain, target) {
 				const deck = editable();

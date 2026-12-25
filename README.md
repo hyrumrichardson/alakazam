@@ -27,16 +27,27 @@ INDEX:
 **Browse the catalog** (`/`, `/cards/[slug]`)
 
 - Filter the grid by type, rarity, set and free text. Filters live in the URL, so a reload or a back-navigation puts you where you were. The grid reveals 60 cards at a time as you scroll.
+- Battlefields lie down when they are all you are looking at.
+- Search the way Scryfall does, here and in the deck editor: `e:2 t:unit`, `m>=5 c:fury`, `k:tank -t:champion`, `o:"draw 1" or t:gear`. **Search syntax** next to the count lists every term. `e:` is Energy here, and sets are `s:`.
 - Open any card for its stats, its printed text and every one of its printings.
 - Card text is formatted, not raw: keywords appear as labels in the card game's colors, and the game's symbols (might, exhaust, the domain runes) render as artwork.
 
 **Build decks** (`/decks`, `/decks/build`)
 
+- Drag a card and its places appear over the foot of the window: Mainboard, Sideboard and Maybeboard, Battlefield, Legend, or Chosen champion when it matches your Legend. Dragging a card out of the deck moves a copy, or drops it on Remove 1 or Remove all.
+- Keep cards you are unsure of in the Maybeboard; they count toward nothing.
+- Once a Legend is chosen, only its own champion's signature cards are listed (**All** shows the rest).
 - Click a card or drag it onto a section to add a copy. Each section only accepts the right card type: a Legend zone for legends, battlefields for battlefields, a rune deck for runes, and main and side decks for units, spells and gear.
 - Section pills (All, Legend, Main deck, Battlefields, Runes) narrow the browser to the section you are filling. Once a Legend is chosen, the Domain filter starts on that Legend's two colors.
+- Sort the card list and the deck, each its own way: name, Energy, Might, Power, type, domain, rarity or set, up or down.
+- Set the card size with − and + (one card more or fewer in a row), separately for the card list and the deck.
+- Banned cards are left out of the card list unless you check **Show banned cards** in Filters.
 - Hide the card browser or the deck to give the other the full width.
 - Write your rune ratio as a count per color and the rune deck fills to match.
-- Give the deck a Champion beside the Legend; its copies live in the main deck.
+- Hover the runes to see how much Power of each color the main deck and champion cost.
+- Scrolling down the cards or the deck hides the top bars; move the mouse to the top of the window to bring them back.
+- **Copy decklist** copies the whole deck as text that imports into Rift Atlas (and back into this app).
+- Give the deck a Champion beside the Legend. It is a card of its own, next to the 39 in the main deck; further copies go in the main deck.
 - Pause on any card in the deck manager (or focus it with the keyboard) and a quiet peek shows its name, domain emblems, type, cost and printed text. It never opens while you are clicking, dragging or scrolling.
 - Your deck library keeps every deck in the browser, with a live legal / not-legal badge and a Legend cover on each tile.
 - Import a deck by pasting its text list. Before anything is saved you see which lines matched no card and which counts are off.
@@ -58,13 +69,13 @@ A count, a color requirement or a legality verdict is only useful if it is corre
 | Check | What it enforces | Driven by |
 | --- | --- | --- |
 | Legend | Exactly 1 Legend, one copy | `DECK_RULES.legends` |
-| Main deck | Exactly 40 cards, counted by copies | `DECK_RULES.mainSize` |
+| Main deck | Exactly 39 cards beside the chosen champion, counted by copies | `DECK_RULES.mainSize` |
 | Rune deck | Exactly 12 rune cards | `DECK_RULES.runeSize` |
 | Battlefields | Exactly 3, all different, one copy each | `DECK_RULES.battlefieldCount` |
 | Side deck | At most 10 cards | `DECK_RULES.sideLimit` |
 | Copy limit | At most 3 copies of any card name in the main and side decks. A card's own limit in the snapshot replaces the 3, and a limit of 0 keeps it out of the deck. | `DECK_RULES.maxCopies`, snapshot |
 | Domain identity | Every main, side and rune card sits inside the Legend's colors. Neutral-domain cards are legal in every deck. | Legend, snapshot |
-| Champion unit | At least one champion unit in the main deck sharing the Legend's champion tag | Legend, snapshot |
+| Champion unit | The chosen champion is a champion unit sharing the Legend's champion tag | Legend, snapshot |
 | Signature cards | At most 3 copies per champion tag, across the main and side decks | `DECK_RULES.maxCopies` |
 | Constructed bans | Nothing banned in Constructed, in any section | snapshot |
 | Cards match this snapshot | Every card in the deck exists in your local snapshot | snapshot |
@@ -76,7 +87,7 @@ The constants live in one place, `DECK_RULES` in [`src/domain/deck.ts`](src/doma
 - Every check is *pass*, *fail* or *pending*. Domain identity and Champion unit stay *pending* until the deck has a Legend, because the Legend's colors and tag decide them.
 - A deck is **legal only when every check passes**. A pending check is not a pass, and a deck that is one rule short is simply not legal.
 - Battlefields are not judged by color. The rune deck has no per-name cap: any mix of the Legend's two colors is fine as long as there are 12.
-- The Legend's champion tag is its first tag that appears on a champion unit anywhere in the snapshot, falling back to its first tag. Only a main-deck champion *unit* satisfies the champion check; a signature spell with the same tag does not.
+- The Legend's champion tag is its first tag that appears on a champion unit anywhere in the snapshot, falling back to its first tag. Only a chosen champion *unit* satisfies the champion check; a signature spell with the same tag does not.
 - Unknown data is never a silent pass. A card with no domain data fails the domain check as unclassifiable, and only a neutral domain that is actually present widens legality.
 - Bans and copy limits come from the snapshot, not from a list baked into the app, so a refresh picks up new bans.
 - A shared deck that names cards your snapshot does not have keeps them in the deck and fails *Cards match this snapshot*. It is never quietly trimmed.
@@ -158,7 +169,7 @@ All decks live in one versioned `localStorage` entry (`riftbound-deck-library`),
 
 ### Importing a list
 
-**Import a list** on `/decks` reads one `<count> <card name>` per line under section headers (`src/domain/deck-import.ts`). Headers may be written several ways (`MainDeck:` / `Main Deck:`, `Runes:` / `Rune Pool:`, `Sideboard:` / `Side Deck:`), and capitals, accents and punctuation in card names do not matter. A Legend is found as `LeBlanc, Deceiver` or by its title alone. The Champion is counted into the main deck, so a list with 1 Champion and 39 main-deck cards imports as 40. Lines that match no card are listed and left out; wrong counts are warnings and do not stop the import.
+**Import a list** on `/decks` reads one `<count> <card name>` per line under section headers (`src/domain/deck-import.ts`). Headers may be written several ways (`MainDeck:` / `Main Deck:`, `Runes:` / `Rune Pool:`, `Sideboard:` / `Side Deck:`), and capitals, accents and punctuation in card names do not matter. A Legend is found as `LeBlanc, Deceiver` or by its title alone. The Champion is kept apart from the main deck, so a complete list has 1 Champion and 39 main-deck cards. Lines that match no card are listed and left out; wrong counts are warnings and do not stop the import.
 
 ### Card art
 

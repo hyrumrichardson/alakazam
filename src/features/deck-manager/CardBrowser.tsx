@@ -3,13 +3,19 @@
 // preselected), and the cards as art-only faces with a copy chip. Clicking a
 // face adds it to its natural section; the chip's +/- add to or pull from the
 // focused section; a face can be dragged onto any section.
-import { memo, useLayoutEffect, useRef, type DragEvent, type MouseEvent, type RefObject } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, type DragEvent, type MouseEvent, type RefObject } from 'react';
 import { qtyOf, SECTION_KEYS, SECTION_LABELS, type Deck, type SectionKey } from '../../domain/deck.ts';
 import { isKnown } from '../../domain/deck-editing.ts';
 import { cardPageHref } from '../../domain/deck-return.ts';
 import type { DeckRuleIndexes } from '../../domain/deck-rules.ts';
-import type { GridEntry } from '../../domain/grid-item.ts';
+import { allLandscape, type GridEntry } from '../../domain/grid-item.ts';
 import { Frame } from '../../ui/organisms/Frame.tsx';
+import { compareCards } from '../../domain/card-sort.ts';
+import { useCardSort } from '../../ui/hooks/useCardSort.ts';
+import { CardSortControl } from '../../ui/molecules/CardSortControl.tsx';
+import { CardSizeButtons } from '../../ui/molecules/CardSizeButtons.tsx';
+import { SearchHelp } from '../../ui/molecules/SearchHelp.tsx';
+import { useCardScale } from '../../ui/hooks/useCardScale.ts';
 import { useCurrentAddress } from '../../ui/hooks/useCurrentAddress.ts';
 import { useRevealWindow } from '../../ui/hooks/useRevealWindow.ts';
 import { FaceArt, ICON_MINUS, ICON_PLUS } from './faces.tsx';
@@ -46,7 +52,7 @@ interface CardBrowserProps {
 /** The card's copies across the whole deck; the title says where they are. */
 function chipText(deck: Deck, idx: DeckRuleIndexes, slug: string): string {
 	if (!isKnown(idx, slug)) return '?';
-	return String(SECTION_KEYS.reduce((sum, section) => sum + qtyOf(deck[section], slug), 0));
+	return String(SECTION_KEYS.reduce((sum, section) => sum + qtyOf(deck[section], slug), deck.champion === slug ? 1 : 0));
 }
 
 function chipTitle(deck: Deck, slug: string): string {
@@ -54,6 +60,9 @@ function chipTitle(deck: Deck, slug: string): string {
 		const qty = qtyOf(deck[section], slug);
 		return qty ? [`${qty} in ${SECTION_LABELS[section]}`] : [];
 	});
+	if (deck.champion === slug) parts.unshift('Chosen champion');
+	const maybe = qtyOf(deck.maybe ?? [], slug);
+	if (maybe) parts.push(`${maybe} in Maybeboard`);
 	return parts.length ? parts.join(' · ') : 'Not in the deck';
 }
 
@@ -66,34 +75,32 @@ interface BrowserTileProps {
 	/** Where this card's copies are, as the chip shows it. */
 	chip: string;
 	chipTitle: string;
+	/** Lying down, as a battlefield is printed. */
+	landscape: boolean;
 }
 
 /** One card face. Every prop is a plain value and events are delegated to the
  *  list, so a tile re-renders only when its own copies (or the focused
  *  section) change, not on every deck change (react-best-practices: rerender-memo). */
-const BrowserTile = memo(function BrowserTile({ entry, href, shared, sectionLabel, chip, chipTitle }: BrowserTileProps) {
+const BrowserTile = memo(function BrowserTile({ entry, href, shared, sectionLabel, chip, chipTitle, landscape }: BrowserTileProps) {
 	return (
-		<li data-slug={entry.slug} draggable={shared ? undefined : true} className="face group relative aspect-[5/7] cursor-pointer">
+		<li data-slug={entry.slug} draggable={shared ? undefined : true} data-landscape={landscape ? '' : undefined} className={`face group relative cursor-pointer ${landscape ? 'aspect-[7/5]' : 'aspect-[5/7]'}`}>
 			<a href={href} aria-label={entry.name} className="absolute inset-0">
-				<FaceArt art={entry.art} slug={entry.slug} />
+				<FaceArt art={entry.art} slug={entry.slug} landscape={landscape} area="browser" />
 			</a>
-			<div className="face-bar">
-				{shared ? (
-					<span title={chipTitle} className="count-chip mx-auto">
-						{chip}
-					</span>
-				) : (
-					<>
-						<button type="button" data-chip-minus={entry.slug} className="stepper" aria-label={`Pull copies from ${sectionLabel}`}>
-							{ICON_MINUS}
-						</button>
-						<span data-chip-count="" title={chipTitle} className="count-chip min-w-5 text-center">
-							{chip}
-						</span>
-						<button type="button" data-chip-plus={entry.slug} className="stepper" aria-label={`Add copy to ${sectionLabel}`}>
-							{ICON_PLUS}
-						</button>
-					</>
+			<div className="count-bar">
+				{!shared && (
+					<button type="button" data-chip-minus={entry.slug} className="stepper" aria-label={`Pull copies from ${sectionLabel}`}>
+						{ICON_MINUS}
+					</button>
+				)}
+				<span data-chip-count="" data-none={chip === '0'} title={chipTitle} className="count-chip">
+					{chip}
+				</span>
+				{!shared && (
+					<button type="button" data-chip-plus={entry.slug} className="stepper" aria-label={`Add copy to ${sectionLabel}`}>
+						{ICON_PLUS}
+					</button>
 				)}
 			</div>
 		</li>
@@ -104,6 +111,7 @@ export function CardBrowser(props: CardBrowserProps) {
 	const { deck, shared, idx, cards, searchable, domains, legendColors, active, actions, totalCopies, onShowDeck, scrollerRef } = props;
 	const ownScroller = useRef<HTMLElement>(null);
 	const scroller = scrollerRef ?? ownScroller;
+	const scale = useCardScale('browser');
 	const sentinel = useRef<HTMLLIElement>(null);
 	const filtersBtn = useRef<HTMLButtonElement>(null);
 	const filtersPop = useRef<HTMLDivElement>(null);
@@ -114,10 +122,15 @@ export function CardBrowser(props: CardBrowserProps) {
 		idx,
 		domains,
 		legendColors,
+		legend: deck.legend[0]?.card,
 		active,
 		onChange: () => scroller.current?.scrollTo({ top: 0 }),
 	});
-	const { q, type, rarity, set, chosen, shown, results: seq, filtering, activeCount: setCount, domainApplies, filterableDomains: filterable, activeDomains, typeOptions, rarityOptions, setOptions } = filters;
+	const { q, type, rarity, set, chosen, shown, results, filtering, ignored, everything, banned, activeCount: setCount, domainApplies, filterableDomains: filterable, activeDomains, typeOptions, rarityOptions, setOptions } = filters;
+	const sort = useCardSort('browser');
+	const seq = useMemo(() => results.slice().sort(compareCards(sort)), [results, sort]);
+	const landscape = useMemo(() => allLandscape(results), [results]);
+	const base = landscape ? 12.6 : 9; // rem
 	const shownCount = seq.length.toLocaleString('en-US');
 	const total = cards.length.toLocaleString('en-US');
 
@@ -199,7 +212,7 @@ export function CardBrowser(props: CardBrowserProps) {
 				<div id="bd-chrome" className="browser-chrome">
 					<div id="bd-pills" className="flex flex-wrap items-center gap-1.5">
 						{SECTION_KEYS.filter((k) => k !== 'side').map((key) => (
-							<button key={key} type="button" data-pill={key} aria-pressed={key === active} className="pill" onClick={() => {
+							<button key={key} type="button" data-pill={key} aria-pressed={key === active && !everything} className="pill" onClick={() => {
 									if (key === active) filters.resetType();
 									actions.focusSection(key);
 								}}>
@@ -209,9 +222,9 @@ export function CardBrowser(props: CardBrowserProps) {
 						<button
 							type="button"
 							data-pill="all"
-							aria-pressed="false"
+							aria-pressed={everything}
 							className="pill"
-							onClick={() => filters.setType('')}
+							onClick={filters.showEverything}
 						>
 							All
 						</button>
@@ -221,7 +234,7 @@ export function CardBrowser(props: CardBrowserProps) {
 							id="bd-search"
 							className="field min-w-0 flex-1"
 							type="search"
-							placeholder="Search name or text…"
+							placeholder="Search name or text, or e:2…"
 							aria-label="Search cards by name or card text"
 							autoComplete="off"
 							value={q}
@@ -319,6 +332,10 @@ export function CardBrowser(props: CardBrowserProps) {
 										))}
 									</select>
 								</label>
+								<label className="filter-wide flex cursor-pointer items-center gap-2 text-sm">
+									<input id="bd-banned" type="checkbox" className="accent-amber-400" checked={banned} onChange={(e) => filters.setBanned(e.target.checked)} />
+									Show banned cards
+								</label>
 							</div>
 							<div className="filter-foot">
 								<p id="bd-filters-count" className="text-xs text-slate-400 tnum">
@@ -337,8 +354,8 @@ export function CardBrowser(props: CardBrowserProps) {
 						</div>
 					</div>
 				</div>
-				<div className="mt-2 flex items-center justify-between gap-2">
-					<div className="flex min-w-0 items-center gap-2">
+				<div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
+					<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 						<p id="bd-count" className="text-xs text-slate-400 tnum" aria-live="polite">
 							{filtering ? `Showing ${shownCount} of ${total} cards` : `Showing all ${total} cards`}
 						</p>
@@ -357,12 +374,15 @@ export function CardBrowser(props: CardBrowserProps) {
 						) : (
 							<span id="bd-active-domains" className="active-domains" hidden />
 						)}
+						<SearchHelp id="bd-search-help" ignored={ignored} />
 					</div>
+					<CardSortControl area="browser" onChange={() => scroller.current?.scrollTo({ top: 0 })} />
+					<CardSizeButtons area="browser" list="#bd-list" base={base} />
 					<button type="button" className="btn lg:hidden" data-size="sm" data-scroll-to="deck-viewer" onClick={onShowDeck}>
 						Deck <span id="deck-jump-count" className="tnum">{totalCopies}</span>
 					</button>
 				</div>
-				<ul id="bd-list" className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3" onClick={onListClick} onDragStart={onListDragStart} onDragEnd={() => actions.dragEnd()}>
+				<ul id="bd-list" className="mt-2 grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${base * scale}rem), 1fr))` }} onClick={onListClick} onDragStart={onListDragStart} onDragEnd={() => actions.dragEnd()}>
 					{seq.slice(0, shown).map((entry) => (
 						<BrowserTile
 							key={entry.slug}
@@ -372,12 +392,13 @@ export function CardBrowser(props: CardBrowserProps) {
 							sectionLabel={label}
 							chip={chipText(deck, idx, entry.slug)}
 							chipTitle={chipTitle(deck, entry.slug)}
+							landscape={landscape}
 						/>
 					))}
 				</ul>
 				<li ref={sentinel} id="bd-sentinel" className="col-span-full" aria-hidden="true" />
 				<p id="bd-empty" hidden={seq.length > 0} className="empty-state mt-4">
-					No cards match the filters.
+					No cards match the filters.{!banned && ' Banned cards are hidden; Filters can show them.'}
 				</p>
 				<p id="bd-hint" className="mt-2 text-[11px] text-slate-500">
 					{shared

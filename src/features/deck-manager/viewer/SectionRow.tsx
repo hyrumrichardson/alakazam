@@ -1,16 +1,16 @@
 // One card in a deck section: the Legend as a big face, a battlefield as a
-// landscape face, and every other card as a face. Each foot carries the shared
-// counter (minus, copy count, plus, remove — the champion zone's look), or the
-// count alone in a shared deck. The Legend has one copy, so its foot is just
+// landscape face, and every other card as a face. The copy count, between its minus and
+// plus, sits at the top, between a card's cost and its might; the foot has remove.
+// A shared deck shows the count alone. The Legend has one copy, so its foot is just
 // the remove button; a rune's count is set by the ratio slider, so its foot
-// is the count and the remove button.
-import { SECTION_LABELS, type SectionKey } from '../../../domain/deck.ts';
+// is the remove button alone.
+import { AREA_LABELS, type DeckArea } from '../../../domain/deck.ts';
 import type { GridArt } from '../../../domain/grid-item.ts';
 import { cardPageHref } from '../../../domain/deck-return.ts';
 import { FaceArt, ICON_MINUS, ICON_PLUS, ICON_TRASH } from '../faces.tsx';
 
 export interface SectionRowProps {
-	section: SectionKey;
+	section: DeckArea;
 	slug: string;
 	qty: number;
 	name: string;
@@ -23,35 +23,33 @@ export interface SectionRowProps {
 	onRemove(): void;
 }
 
-type CounterProps = Pick<SectionRowProps, 'section' | 'slug' | 'qty' | 'name' | 'onChangeQty' | 'onRemove'>;
+type RemoveProps = Pick<SectionRowProps, 'section' | 'slug' | 'name' | 'onRemove'>;
+type CounterProps = Pick<SectionRowProps, 'section' | 'slug' | 'qty' | 'name' | 'shared' | 'onChangeQty'>;
 
-function RemoveButton({ section, slug, name, onRemove }: Pick<CounterProps, 'section' | 'slug' | 'name' | 'onRemove'>) {
-	return (
-		<button type="button" data-section-row={section} data-slug={slug} data-qty="-1" data-remove="" className="stepper" aria-label={`Remove ${name} from ${SECTION_LABELS[section]}`} onClick={onRemove}>
-			{ICON_TRASH}
-		</button>
-	);
-}
-
-function Counter({ section, slug, qty, name, onChangeQty, onRemove }: CounterProps) {
+function RemoveFoot({ section, slug, name, onRemove }: RemoveProps) {
 	return (
 		<div className="face-bar">
-			<button type="button" data-section-row={section} data-slug={slug} data-qty="-1" className="stepper" aria-label={`Remove copy of ${name}`} onClick={(e) => onChangeQty(-1, e.currentTarget)}>
-				{ICON_MINUS}
+			<button type="button" data-section-row={section} data-slug={slug} data-qty="-1" data-remove="" className="stepper" aria-label={`Remove ${name} from ${AREA_LABELS[section]}`} onClick={onRemove}>
+				{ICON_TRASH}
 			</button>
-			<span className="count-chip">{qty}</span>
-			<button type="button" data-section-row={section} data-slug={slug} data-qty="1" className="stepper" aria-label={`Add copy of ${name}`} onClick={(e) => onChangeQty(1, e.currentTarget)}>
-				{ICON_PLUS}
-			</button>
-			<RemoveButton section={section} slug={slug} name={name} onRemove={onRemove} />
 		</div>
 	);
 }
 
-function SharedCount({ qty }: { qty: number }) {
+function Counter({ section, slug, qty, name, shared, onChangeQty }: CounterProps) {
 	return (
-		<div className="face-bar justify-center">
+		<div className="count-bar">
+			{!shared && (
+				<button type="button" data-section-row={section} data-slug={slug} data-qty="-1" className="stepper" aria-label={`Remove copy of ${name}`} onClick={(e) => onChangeQty(-1, e.currentTarget)}>
+					{ICON_MINUS}
+				</button>
+			)}
 			<span className="count-chip">{qty}</span>
+			{!shared && (
+				<button type="button" data-section-row={section} data-slug={slug} data-qty="1" className="stepper" aria-label={`Add copy of ${name}`} onClick={(e) => onChangeQty(1, e.currentTarget)}>
+					{ICON_PLUS}
+				</button>
+			)}
 		</div>
 	);
 }
@@ -59,15 +57,11 @@ function SharedCount({ qty }: { qty: number }) {
 export function SectionRow({ section, slug, qty, name, art, shared, address, onChangeQty, onRemove }: SectionRowProps) {
 	if (section === 'legend') {
 		return (
-			<li data-slug={slug} className="face relative aspect-[5/7] w-full">
+			<li data-slug={slug} draggable={!shared} className="face relative aspect-[5/7] w-full">
 				<a href={cardPageHref(slug, address)} aria-label={name} className="absolute inset-0">
 					<FaceArt art={art} slug={slug} />
 				</a>
-				{!shared && (
-					<div className="face-bar justify-end">
-						<RemoveButton section={section} slug={slug} name={name} onRemove={onRemove} />
-					</div>
-				)}
+				{!shared && <RemoveFoot section={section} slug={slug} name={name} onRemove={onRemove} />}
 			</li>
 		);
 	}
@@ -76,24 +70,29 @@ export function SectionRow({ section, slug, qty, name, art, shared, address, onC
 		// The slider beside the runes sets their counts; the face shows the
 		// count and can still drop a rune (one off the Legend's colors, say).
 		return (
-			<li data-slug={slug} className="face relative aspect-[5/7]">
+			<li data-slug={slug} draggable={false} className="face relative aspect-[5/7]">
 				<span className="sr-only">{name}</span>
 				<span className="absolute inset-0">
 					<FaceArt art={art} slug={slug} />
 				</span>
-				<div className={shared ? 'face-bar justify-center' : 'face-bar'}>
-					<span className={shared ? 'count-chip' : 'count-chip pl-1.5'}>{qty}</span>
-					{!shared && <RemoveButton section={section} slug={slug} name={name} onRemove={onRemove} />}
+				<div className="count-bar">
+					<span className="count-chip">{qty}</span>
 				</div>
+				{!shared && <RemoveFoot section={section} slug={slug} name={name} onRemove={onRemove} />}
 			</li>
 		);
 	}
 
-	const counter = shared ? <SharedCount qty={qty} /> : <Counter section={section} slug={slug} qty={qty} name={name} onChangeQty={onChangeQty} onRemove={onRemove} />;
+	const counter = (
+		<>
+			<Counter section={section} slug={slug} qty={qty} name={name} shared={shared} onChangeQty={onChangeQty} />
+			{!shared && <RemoveFoot section={section} slug={slug} name={name} onRemove={onRemove} />}
+		</>
+	);
 
 	if (section === 'battlefields') {
 		return (
-			<li data-slug={slug} data-landscape="" className="face relative aspect-[7/5] w-full">
+			<li data-slug={slug} draggable={!shared} data-landscape="" className="face relative aspect-[7/5] w-full">
 				<span className="sr-only">{name}</span>
 				<span className="absolute inset-0">
 					<FaceArt art={art} slug={slug} landscape />
@@ -104,7 +103,7 @@ export function SectionRow({ section, slug, qty, name, art, shared, address, onC
 	}
 
 	return (
-		<li data-slug={slug} className="face relative aspect-[5/7]">
+		<li data-slug={slug} draggable={!shared} className="face relative aspect-[5/7]">
 			<span className="sr-only">{name}</span>
 			<span className={shared ? 'absolute inset-0' : 'absolute inset-0 cursor-pointer'}>
 				<FaceArt art={art} slug={slug} />

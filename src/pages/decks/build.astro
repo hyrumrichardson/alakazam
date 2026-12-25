@@ -46,6 +46,54 @@ const domains = ((snapshot.enums?.domains ?? []) as Array<{ slug: string; label?
 		min-height: 0;
 		overflow: hidden;
 	}
+	/* The site header and the deck bar go up out of the window while a column
+	 * is read (useHidingBars.ts). Negative margins hand their room to the
+	 * columns; laid over, they only move by transform, so the columns stay put. */
+	body.app-shell .site-header {
+		position: relative; /* sticky would hold it at the top */
+	}
+	body.app-shell .site-header,
+	body.app-shell .deck-bar {
+		transition: margin-top 180ms ease, transform 180ms ease;
+	}
+	body.app-shell > main {
+		transition: padding-top 180ms ease;
+	}
+	body[data-bars] .site-header {
+		margin-top: calc(-1 * var(--header-height));
+		transform: translateY(-1.5rem); /* its branch hangs lower than its box */
+	}
+	body[data-bars] .deck-bar {
+		margin-top: calc(-1 * var(--deck-bar-height));
+		transform: translateY(-1.5rem);
+	}
+	body[data-bars] > main {
+		padding-top: 1.25rem; /* the panel switch stays clear of the edge */
+	}
+	body[data-bars='over'] .site-header,
+	body[data-bars]:has(.site-header :focus-visible, .deck-bar :focus-visible) .site-header {
+		transform: translateY(var(--header-height));
+	}
+	body[data-bars='over'] .deck-bar,
+	body[data-bars]:has(.site-header :focus-visible, .deck-bar :focus-visible) .deck-bar {
+		transform: translateY(calc(var(--header-height) + var(--deck-bar-height) - 1.25rem));
+	}
+	/* over the cards it needs a ground of its own */
+	body[data-bars] .deck-bar::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 -1rem;
+		background: var(--color-slate-900);
+		box-shadow: 0 14px 24px -10px rgb(0 0 0 / 0.8);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		body.app-shell .site-header,
+		body.app-shell .deck-bar,
+		body.app-shell > main {
+			transition: none;
+		}
+	}
 	/* one row: whichever panes are visible share the full working height. */
 	#deck-app {
 		grid-template-rows: minmax(0, 1fr);

@@ -86,7 +86,7 @@ test('keyboard focus on a face opens its peek after the dwell', async ({ page })
 	await page.mouse.move(1, 1);
 	await browser(page).getByRole('searchbox').focus();
 	let tries = 0;
-	while (tries++ < 6) {
+	while (tries++ < 8) {
 		await page.keyboard.press('Tab');
 		const focused = await page.evaluate(() => document.activeElement?.closest('li[data-slug]')?.getAttribute('data-slug') ?? '');
 		if (focused === CHAMPION) break;
@@ -98,6 +98,7 @@ test('keyboard focus on a face opens its peek after the dwell', async ({ page })
 test('a banned card shows the Banned marker', async ({ page }) => {
 	await browser(page).getByRole('button', { name: /Filters/ }).click();
 	await page.getByRole('group', { name: 'Card filters' }).getByRole('button', { name: 'Reset' }).click();
+	await page.getByLabel('Show banned cards').check();
 	await page.keyboard.press('Escape');
 	await browser(page).getByRole('searchbox').fill('Called Shot');
 	const slug = 'called-shot';

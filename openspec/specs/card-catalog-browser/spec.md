@@ -20,6 +20,39 @@ The app SHALL provide a browseable grid of cards in the snapshot, showing at min
 - **WHEN** the user applies a type, rarity, or set filter, or types in the search box
 - **THEN** the grid updates immediately in the browser, with no navigation and no server round-trips
 
+### Requirement: Battlefields alone lie down
+
+When every card listed in the card grid, or in the deck manager's card browser, is a battlefield, the list SHALL show them in landscape, as they are printed, in wider columns. In a list with other cards they SHALL stand upright like the rest.
+
+#### Scenario: Battlefields only
+
+- **WHEN** a user filters to battlefields, by the type filter, the Battlefields pill or a search
+- **THEN** every card shows in landscape and reads without turning the head
+
+### Requirement: Search syntax
+
+The search box of the card grid and of the deck manager's card browser SHALL accept field terms in the style of Scryfall beside plain words: energy (`e`), might (`m`), power (`p`), domains (`c`, `id`), type or tag (`t`), keyword (`k`), printed text (`o`), name (`n`), rarity (`r`) and set (`s`). Numbers and rarity SHALL accept `:`, `=`, `!=`, `<`, `>`, `<=` and `>=`. Terms SHALL all be required unless joined by `or`; `-` SHALL negate and parentheses SHALL group. Plain words SHALL each match the name or printed text, in any order, and quotes SHALL keep a phrase together. A term the search cannot read SHALL be left out and shown as ignored. The syntax SHALL be listed one click away from the search box.
+
+#### Scenario: Energy and type
+
+- **WHEN** a user searches `e:2 t:unit`
+- **THEN** only units that cost exactly 2 Energy show
+
+#### Scenario: Card without the stat
+
+- **WHEN** a user searches `e<=3`
+- **THEN** cards that have no Energy cost, such as Legends, do not show
+
+#### Scenario: Unreadable term
+
+- **WHEN** a user searches `ahri foo:bar`
+- **THEN** the cards matching `ahri` show, and `foo:bar` is named as ignored
+
+#### Scenario: Colors in a deck's card browser
+
+- **WHEN** the Legend's domains are preselected and the user searches `c:fury`
+- **THEN** Fury cards show, the search's domains taking the place of the preselected ones
+
 ### Requirement: Card detail pages are statically rendered
 
 The app SHALL render one statically generated page per card, reachable at `/cards/{card-slug}`, requiring no client-side JavaScript to read. Each detail page SHALL show the card's canonical data (name, types, stats, errata where present, and the printed text, in which its keywords appear as labels) and all of its printings, including for each: set, rarity, finish (normal/foil), art variant, artist, language, distribution channel or promo markers, and the doublesided token side where one exists.

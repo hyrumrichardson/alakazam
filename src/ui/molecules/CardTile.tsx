@@ -16,24 +16,28 @@ export interface CardTileProps {
 	/** Precomputed "rarity · types" line. */
 	meta: string;
 	art: CardTileArt | null;
+	/** Drawn larger than usual: ask for the full image. */
+	large?: boolean;
+	/** Lying down, as a battlefield is printed. */
+	landscape?: boolean;
 }
 
-export function CardTile({ slug, name, meta, art }: CardTileProps) {
+export function CardTile({ slug, name, meta, art, large = false, landscape = false }: CardTileProps) {
 	const setBadge = (art?.setSlug ?? '').trim();
 	const alt = setBadge ? `${name} card art (${setBadge})` : `${name} card art`;
 	return (
 		<a href={`/cards/${slug}`} className={`${styles.tile} group`} data-tilt="" title={name}>
-			<div className={styles.art} data-tilt-face="">
+			<div className={styles.art} data-landscape={landscape ? '' : undefined} data-tilt-face="">
 				<div className="absolute inset-0 flex items-center justify-center text-xs text-slate-500">no art</div>
 				{art && (
 					<CardImage
 						imageId={art.imageId}
-						role="tile"
+						role={large ? 'hero' : 'tile'}
 						rotate={art.rotate}
 						alt={alt}
 						loading="lazy"
 						className={
-							art.rotate
+							art.rotate && !landscape
 								? 'absolute left-1/2 top-1/2 w-[140%] max-w-none -translate-x-1/2 -translate-y-1/2 rotate-90'
 								: 'absolute inset-0 h-full w-full object-cover'
 						}

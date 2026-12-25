@@ -66,7 +66,7 @@ test('a pasted list shows what did not match, then becomes a deck', async ({ pag
 	expect(decks[0].name).toBe('Ahri, Nine-Tailed Fox');
 	expect(decks[0].legend).toEqual([{ card: LEGEND, qty: 1 }]);
 	expect(decks[0].champion).toBe(CHAMPION);
-	expect(decks[0].main).toEqual([{ card: CHAMPION, qty: 1 }]);
+	expect(decks[0].main).toEqual([]);
 });
 
 test('Escape discards a pasted list', async ({ page }) => {
@@ -89,7 +89,7 @@ test('tiles show the Legend cover, the counts and a live legality badge', async 
 	await page.goto('/decks');
 	const legal = page.getByRole('listitem').filter({ hasText: 'Fox Legal' });
 	await expect(legal.getByText('Legal', { exact: true })).toBeVisible();
-	await expect(legal.getByText('Main 40/40 · Rune 12/12')).toBeVisible();
+	await expect(legal.getByText('Main 39/39 · Rune 12/12')).toBeVisible();
 	await expect(legal.getByRole('img', { name: `Legend art for ${LEGEND_NAME}` })).toBeAttached();
 	const half = page.getByRole('listitem').filter({ hasText: 'Half Built' });
 	await expect(half.getByText('Not legal', { exact: true })).toBeVisible();

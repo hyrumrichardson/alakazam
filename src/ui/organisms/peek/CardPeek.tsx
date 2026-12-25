@@ -18,7 +18,7 @@ import { PeekFacts } from './PeekFacts.tsx';
 const DEFAULT_FACE = '.face';
 /** Pointer over these means a click is coming (copy controls) or something
  *  else already owns the hover (a native tooltip), so no peek. */
-const SKIP = '.face-bar, [title]';
+const SKIP = '.face-bar, .count-bar, [title]';
 const GAP = 12;
 const MARGIN = 8;
 

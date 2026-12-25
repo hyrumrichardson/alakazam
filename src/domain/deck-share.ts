@@ -5,7 +5,7 @@
 // deck from the hash alone. Node-safe (global CompressionStream) so the
 // round-trip is script-verifiable.
 
-import { DECK_SCHEMA_VERSION, type Deck, type DeckSlot, type SectionKey } from './deck.ts';
+import { DECK_SCHEMA_VERSION, upgradeDeck, type Deck, type DeckSlot, type SectionKey } from './deck.ts';
 
 /** Compact section keys: legend / battlefields / main / rune / side. */
 type SectionCode = 'l' | 'b' | 'm' | 'r' | 'y';
@@ -21,6 +21,8 @@ interface CompactDeck {
 	s: Partial<Record<SectionCode, Array<[string, number]>>>;
 	/** Champion zone pick (optional; absent on older links = empty zone). */
 	c?: string;
+	/** Maybeboard, as pairs (optional; absent when empty). */
+	x?: Array<[string, number]>;
 }
 
 const shareableSections: SectionKey[] = ['legend', 'battlefields', 'main', 'rune', 'side'];
@@ -34,7 +36,14 @@ function compact(deck: Deck): CompactDeck {
 	for (const key of shareableSections) s[CODE_BY_SECTION[key]] = toPairs(deck[key]);
 	const compacted: CompactDeck = { v: DECK_SCHEMA_VERSION, n: deck.name, s };
 	if (deck.champion) compacted.c = deck.champion;
+	if (deck.maybe?.length) compacted.x = toPairs(deck.maybe);
 	return compacted;
+}
+
+function fromPairs(pairs: unknown[]): DeckSlot[] {
+	return pairs
+		.filter((p): p is [string, number] => Array.isArray(p) && typeof p[0] === 'string' && typeof p[1] === 'number' && p[1] > 0)
+		.map((p) => ({ card: p[0], qty: p[1] }));
 }
 
 function fromCompact(raw: CompactDeck): Deck {
@@ -44,7 +53,7 @@ function fromCompact(raw: CompactDeck): Deck {
 		name: typeof raw.n === 'string' ? raw.n : 'Shared deck',
 		createdAt: now,
 		updatedAt: now,
-		schemaVersion: DECK_SCHEMA_VERSION,
+		schemaVersion: typeof raw.v === 'number' ? raw.v : DECK_SCHEMA_VERSION,
 		legend: [],
 		battlefields: [],
 		main: [],
@@ -54,13 +63,12 @@ function fromCompact(raw: CompactDeck): Deck {
 	for (const [code, key] of Object.entries(SECTION_BY_CODE) as Array<[string, SectionKey]>) {
 		const pairs = raw.s?.[code as SectionCode];
 		if (!Array.isArray(pairs)) continue;
-		deck[key] = pairs
-			.filter((p) => Array.isArray(p) && typeof p[0] === 'string' && typeof p[1] === 'number' && p[1] > 0)
-			.map((p) => ({ card: p[0], qty: p[1] }));
+		deck[key] = fromPairs(pairs);
 	}
 	// champion pick is optional and read tolerantly (spec: legacy links open unchanged)
 	if (typeof raw.c === 'string' && raw.c) deck.champion = raw.c;
-	return deck;
+	if (Array.isArray(raw.x)) deck.maybe = fromPairs(raw.x);
+	return upgradeDeck(deck);
 }
 
 /* --- base64url helpers (byte-safe, URL hash friendly) --- */

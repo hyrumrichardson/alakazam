@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { parseCardQuery } from '../../domain/card-search.ts';
 import type { GridEntry } from '../../domain/grid-item.ts';
-import { countLabel, depthFor, filterEntries, fromSearch, isFiltered, NO_FILTERS, searchable, toSearch } from './grid-state.ts';
+import { countLabel, depthFor, filterEntries as filterParsed, fromSearch, isFiltered, NO_FILTERS, searchable, toSearch, type GridFilters, type Searchable } from './grid-state.ts';
+
+const filterEntries = (items: Searchable[], f: GridFilters) => filterParsed(items, f, parseCardQuery(f.q));
 
 const entry = (slug: string, name: string, extra: Partial<GridEntry> = {}): GridEntry => ({
 	slug,

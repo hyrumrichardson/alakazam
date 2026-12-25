@@ -7,7 +7,7 @@
 // "LeBlanc"; and they count the Champion apart from the main deck, where here
 // its copy is one of the main deck's forty.
 
-import { cleanDeckName, createDeck, DECK_RULES, qtyOf, SECTION_CARD_TYPES, SECTION_LABELS, sectionTotal, type Deck, type SectionKey } from './deck.ts';
+import { cleanDeckName, createDeck, DECK_RULES, deckTotalCopies, qtyOf, SECTION_CARD_TYPES, SECTION_LABELS, sectionTotal, type Deck, type SectionKey } from './deck.ts';
 import { naturalSection, settleChampion, withQty } from './deck-editing.ts';
 import type { DeckRuleIndexes } from './deck-rules.ts';
 
@@ -142,23 +142,28 @@ export function importDeckList(text: string, idx: DeckRuleIndexes): DeckImport {
 		const target = fits ? asked : natural;
 		if (asked && !fits) moved.push(`${idx.names[slug]} was moved to ${SECTION_LABELS[target]}`);
 
-		deck = withQty(deck, target, slug, qtyOf(deck[target], slug) + qty);
-		if (target === 'legend') legendName ||= name;
+		// the first copy under Champion is the chosen one; the rest are main-deck cards
+		let copies = qty;
 		if (section === 'champion' && target === 'main') {
 			championCount += qty;
-			deck.champion ??= slug;
+			if (!deck.champion) {
+				deck.champion = slug;
+				copies -= 1;
+			}
 		}
+		deck = withQty(deck, target, slug, qtyOf(deck[target], slug) + copies);
+		if (target === 'legend') legendName ||= name;
 	});
 
 	const picked = deck.champion;
 	deck = { ...settleChampion(deck, idx), name: cleanDeckName(legendName) };
-	const matched = [deck.legend, deck.battlefields, deck.main, deck.rune, deck.side].reduce((sum, slots) => sum + sectionTotal(slots), 0);
+	const matched = deckTotalCopies(deck);
 	const warnings = [
 		...moved,
 		...countWarning('Legend', sectionTotal(deck.legend), DECK_RULES.legends),
 		...countWarning('Champion', championCount, 1),
 		...(picked && !deck.champion && deck.legend.length ? [`${idx.names[picked]} cannot be this Legend's Champion`] : []),
-		...countWarning('Main deck with the Champion', sectionTotal(deck.main), DECK_RULES.mainSize),
+		...countWarning('Main deck', sectionTotal(deck.main), DECK_RULES.mainSize),
 		...countWarning('Battlefields', sectionTotal(deck.battlefields), DECK_RULES.battlefieldCount),
 		...countWarning('Runes', sectionTotal(deck.rune), DECK_RULES.runeSize),
 		...countWarning('Side deck', sectionTotal(deck.side), EXPECTED_SIDE),

@@ -16,6 +16,12 @@
 	transition: box-shadow 140ms ease;
 }
 
+/* a battlefield among battlefields only */
+.art[data-landscape] {
+	aspect-ratio: 7 / 5;
+	border-radius: var(--card-corner-landscape);
+}
+
 /* Hover is the shared ring, and the lean under "card tilt" below. */
 .tile:hover .art {
 	box-shadow: var(--card-ring);

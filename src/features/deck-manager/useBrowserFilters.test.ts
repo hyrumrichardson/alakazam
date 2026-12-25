@@ -50,6 +50,28 @@ describe('filterCards', () => {
 		expect(slugs(filterCards(searchable, IDX, 'main', { ...none, q: '  BOL ' }))).toEqual(['bolt']);
 	});
 
+	it('leaves banned cards out until asked for, also from a list of everything', () => {
+		const idx = { ...IDX, cards: { ...IDX.cards, bolt: { ...IDX.cards.bolt!, banned: true } } };
+		const spells = (more: object) => slugs(filterCards(searchable, idx, 'main', { ...none, type: 'spell', ...more }));
+		expect(spells({})).toEqual(['ember']);
+		expect(spells({ everything: true })).toEqual(['ember']);
+		expect(spells({ banned: true })).toEqual(['bolt', 'ember']);
+	});
+
+	it('with a Legend, only its champion\'s signature cards are listed', () => {
+		const signature = (tag: string): CardInfo => ({ ...info(['spell'], ['calm']), superTypes: ['signature'], tags: [tag] });
+		const idx = { ...IDX, championTags: ['Ahri', 'Lee Sin'], cards: { ...IDX.cards, fox: { ...IDX.cards.fox!, tags: ['Ahri'] }, bolt: signature('Ahri'), ember: signature('Lee Sin') } };
+		const spells = (more: object) => slugs(filterCards(searchable, idx, 'main', { ...none, type: 'spell', ...more }));
+		expect(spells({ legend: 'fox' })).toEqual(['bolt']);
+		expect(spells({})).toEqual(['bolt', 'ember']);
+		expect(spells({ legend: 'fox', everything: true })).toEqual(['bolt', 'ember']);
+	});
+
+	it('colors in the search take the place of the chips', () => {
+		const cardsWithDomains = searchable.map(({ entry, text }) => ({ entry: { ...entry, domains: IDX.cards[entry.slug]!.domains }, text }));
+		expect(slugs(filterCards(cardsWithDomains, IDX, 'main', { ...none, q: 'c:fury t:spell', chosen: new Set(['calm']) }))).toEqual(['ember']);
+	});
+
 	it('the Legend and battlefield sections ignore the domain chips', () => {
 		const chosen = new Set(['fury']);
 		expect(slugs(filterCards(searchable, IDX, 'legend', { ...none, chosen, type: 'legend' }))).toEqual(['fox']);
@@ -83,6 +105,23 @@ describe('useBrowserFilters', () => {
 		const { result } = setup('main');
 		expect(result.current.typeOptions.sort()).toEqual(['spell', 'unit']);
 		expect(result.current.rarityOptions).toEqual(['common', 'rare', 'epic']);
+	});
+
+	it('the main deck lists only what it can hold, until everything is asked for', () => {
+		const token: GridEntry = { ...cards[0]!, slug: 'token', superTypes: ['token'] };
+		const withToken = [...searchable, { entry: token, text: 'token' }];
+		const list = (everything: boolean) => slugs(filterCards(withToken, IDX, 'main', { everything, q: '', type: '', rarity: '', set: '', chosen: new Set() }));
+		expect(list(false)).toEqual(['ahri', 'bolt', 'ember', 'neeko']);
+		expect(list(true)).toHaveLength(7);
+
+		const { result, rerender } = setup('main');
+		act(() => result.current.showEverything());
+		expect(result.current.everything).toBe(true);
+		act(() => result.current.resetType());
+		expect(result.current.everything).toBe(false);
+		act(() => result.current.showEverything());
+		rerender({ section: 'side' });
+		expect(result.current.everything).toBe(false);
 	});
 
 	it('toggling a domain chip changes the list; colorless has no chip', () => {

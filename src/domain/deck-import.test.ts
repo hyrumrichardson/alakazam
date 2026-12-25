@@ -62,7 +62,7 @@ Sideboard:
 const read = (text: string) => importDeckList(text, IDX);
 
 describe('importDeckList', () => {
-	it('reads a complete list without complaints, the Champion being one of the forty', () => {
+	it('reads a complete list without complaints, the Champion apart from the other 39', () => {
 		const { deck, matched, unmatched, warnings } = read(FULL);
 		expect(unmatched).toEqual([]);
 		expect(warnings).toEqual([]);
@@ -70,8 +70,8 @@ describe('importDeckList', () => {
 		expect(deck.name).toBe('LeBlanc, Deceiver');
 		expect(deck.legend).toEqual([{ card: 'deceiver', qty: 1 }]);
 		expect(deck.champion).toBe('everywhere');
-		expect(deck.main).toContainEqual({ card: 'everywhere', qty: 1 });
-		expect(deck.main.reduce((n, s) => n + s.qty, 0)).toBe(40);
+		expect(deck.main.map((s) => s.card)).not.toContain('everywhere');
+		expect(deck.main.reduce((n, s) => n + s.qty, 0)).toBe(39);
 		expect(deck.rune).toEqual([{ card: 'mind-rune', qty: 5 }, { card: 'order-rune', qty: 7 }]);
 		expect(deck.side).toContainEqual({ card: 'unit-1', qty: 3 });
 	});
@@ -116,7 +116,7 @@ describe('importDeckList', () => {
 		expect(read('Main Deck:\n3 Unit Number 1').warnings).toEqual([
 			'Legend: 0, expected 1',
 			'Champion: 0, expected 1',
-			'Main deck with the Champion: 3, expected 40',
+			'Main deck: 3, expected 39',
 			'Battlefields: 0, expected 3',
 			'Runes: 0, expected 12',
 			'Side deck: 0, expected 10',
@@ -138,6 +138,6 @@ describe('importDeckList', () => {
 		const { deck, warnings } = read(FULL.replace('1 LeBlanc, Everywhere At Once', "1 Kai'Sa, Survivor"));
 		expect(deck.champion).toBeUndefined();
 		expect(deck.main).toContainEqual({ card: 'kaisa', qty: 1 });
-		expect(warnings).toEqual(["Kai’Sa, Survivor cannot be this Legend's Champion"]);
+		expect(warnings).toEqual(["Kai’Sa, Survivor cannot be this Legend's Champion", 'Main deck: 40, expected 39']);
 	});
 });

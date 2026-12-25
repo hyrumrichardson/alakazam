@@ -5,14 +5,18 @@
 // in fixed steps on scroll, and mirrored into the URL. No network requests
 // for card data: it works offline after a refresh.
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react';
-import { GRID_STEP, type GridEntry, type GridItemData } from '../../domain/grid-item.ts';
+import { parseCardQuery } from '../../domain/card-search.ts';
+import { allLandscape, GRID_STEP, type GridEntry, type GridItemData } from '../../domain/grid-item.ts';
 import { PAYLOAD_IDS } from '../../domain/payload-ids.ts';
 import { readJsonTag } from '../../ui/hooks/useJsonTag.ts';
 import { Button } from '../../ui/atoms/Button.tsx';
 import { SelectField, TextField } from '../../ui/atoms/Field.tsx';
+import { useCardScale, useLargeCards } from '../../ui/hooks/useCardScale.ts';
 import { usePreferredImage } from '../../ui/hooks/usePreferredImage.ts';
+import { CardSizeButtons } from '../../ui/molecules/CardSizeButtons.tsx';
 import { CardTile } from '../../ui/molecules/CardTile.tsx';
 import { EmptyState } from '../../ui/molecules/EmptyState.tsx';
+import { SearchHelp } from '../../ui/molecules/SearchHelp.tsx';
 import {
 	countLabel,
 	depthFor,
@@ -84,9 +88,10 @@ function BackToTop({ enabled }: { enabled: boolean }) {
 }
 
 /** The grid tile, in the printing's art the visitor chose for the card. */
-function PreferredTile(item: GridItemData) {
+function PreferredTile({ landscape, ...item }: GridItemData & { landscape: boolean }) {
 	const preferred = usePreferredImage(item.slug);
-	return <CardTile {...item} art={item.art && preferred ? { ...item.art, imageId: preferred } : item.art} />;
+	const large = useLargeCards('catalog');
+	return <CardTile {...item} large={large} landscape={landscape} art={item.art && preferred ? { ...item.art, imageId: preferred } : item.art} />;
 }
 
 export function CatalogGrid({ initial, total, types, rarities, sets }: CatalogGridProps) {
@@ -95,11 +100,15 @@ export function CatalogGrid({ initial, total, types, rarities, sets }: CatalogGr
 	const boot = useSyncExternalStore(noSubscribe, readBoot, () => null);
 	const [edited, setEdited] = useState<GridFilters | null>(null);
 	const [grown, setGrown] = useState<number | null>(null);
+	const scale = useCardScale('catalog');
 	const sentinel = useRef<HTMLLIElement>(null);
 	const ready = boot !== null;
 
 	const filters = edited ?? boot?.restored?.filters ?? NO_FILTERS;
-	const seq = useMemo(() => (boot ? filterEntries(boot.entries, filters) : null), [boot, filters]);
+	const query = useMemo(() => parseCardQuery(filters.q), [filters.q]);
+	const seq = useMemo(() => (boot ? filterEntries(boot.entries, filters, query) : null), [boot, filters, query]);
+	const landscape = useMemo(() => seq !== null && allLandscape(seq), [seq]);
+	const base = landscape ? 16 : 11.5; // rem
 	const available = seq?.length ?? initial.length;
 	const shown = grown ?? (boot?.restored && !edited ? depthFor(boot.restored.depth, available) : GRID_STEP);
 	const visible: GridItemData[] = seq ? seq.slice(0, shown) : initial;
@@ -138,7 +147,7 @@ export function CatalogGrid({ initial, total, types, rarities, sets }: CatalogGr
 					id="grid-search"
 					className="col-span-2 min-w-0 sm:min-w-48 sm:flex-1"
 					type="search"
-					placeholder="Search name or card text…"
+					placeholder="Search name or text, or e:2 t:unit…"
 					autoComplete="off"
 					value={filters.q}
 					onChange={(event) => change({ q: event.target.value })}
@@ -171,14 +180,25 @@ export function CatalogGrid({ initial, total, types, rarities, sets }: CatalogGr
 					Reset
 				</Button>
 			</div>
-			<p id="grid-count" className="mt-3 text-xs text-slate-400 tnum" aria-live="polite">
-				{countLabel(available, total, filtered && ready)}
-			</p>
+			<div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+				<p id="grid-count" className="text-xs text-slate-400 tnum" aria-live="polite">
+					{countLabel(available, total, filtered && ready)}
+				</p>
+				<SearchHelp id="grid-search-help" ignored={query.ignored} />
+				<span className="ml-auto">
+					<CardSizeButtons area="catalog" list="#grid-list" base={base} />
+				</span>
+			</div>
 
-			<ul id="grid-list" className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+			<ul
+				id="grid-list"
+				className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+				// the normal size keeps the fixed column counts; any other fits what it can
+				style={scale === 1 && !landscape ? undefined : { gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${base * scale}rem), 1fr))` }}
+			>
 				{visible.map((item) => (
 					<li key={item.slug} data-slug={item.slug}>
-						<PreferredTile {...item} />
+						<PreferredTile {...item} landscape={landscape} />
 					</li>
 				))}
 				<li id="grid-sentinel" ref={sentinel} className="col-span-full" aria-hidden="true" />

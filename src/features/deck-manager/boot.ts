@@ -2,6 +2,7 @@
 // (design D3: tags rather than island props, which would be HTML-escaped and
 // far larger). Null during the build render and the hydration pass.
 import { useMemo, useSyncExternalStore } from 'react';
+import { foldText } from '../../domain/card-search.ts';
 import type { GridEntry } from '../../domain/grid-item.ts';
 import type { DeckRuleIndexes } from '../../domain/deck-rules.ts';
 import { PAYLOAD_IDS } from '../../domain/payload-ids.ts';
@@ -10,7 +11,7 @@ import { useJsonTag } from '../../ui/hooks/useJsonTag.ts';
 export interface ManagerData {
 	cards: GridEntry[];
 	bySlug: Map<string, GridEntry>;
-	/** Lower-cased search text per card, in catalog order. */
+	/** Folded search text per card, in catalog order. */
 	searchable: Array<{ entry: GridEntry; text: string }>;
 	idx: DeckRuleIndexes;
 }
@@ -25,7 +26,7 @@ export function useManagerData(): ManagerData | null {
 		return {
 			cards,
 			bySlug: new Map(cards.map((entry) => [entry.slug, entry])),
-			searchable: cards.map((entry) => ({ entry, text: entry.text.toLowerCase() })),
+			searchable: cards.map((entry) => ({ entry, text: foldText(entry.text) })),
 			idx,
 		};
 	}, [cards, idx]);

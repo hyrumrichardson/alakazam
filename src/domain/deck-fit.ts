@@ -37,7 +37,7 @@ export interface DeckFit {
 	color: ColorFit;
 	champion: ChampionFit;
 	/** Sections currently holding the card, in deck order, with their copy counts. */
-	held: Array<{ section: SectionKey; qty: number }>;
+	held: Array<{ section: SectionKey | 'champion'; qty: number }>;
 	/** Copies the card may run: its own override or the standard cap, 1 for a
 	 *  Legend or battlefield, null for runes (any ratio of the Legend's colors). */
 	limit: number | null;
@@ -110,9 +110,10 @@ export function fitLines(fit: DeckFit, labels: FitLabels = {}): FitLine[] {
 	}
 
 	if (fit.known) {
-		const held = fit.held.map((h) => `${h.qty} in ${section(h.section)}`).join(', ');
+		const held = fit.held.map((h) => `${h.section === 'champion' ? 'chosen champion' : `${h.qty} in ${section(h.section)}`}`).join(', ');
+		const champion = fit.held.some((h) => h.section === 'champion') ? 1 : 0; // one of the main deck's copies
 		const limit = fit.limit === null ? 'no copy limit' : `limit ${fit.limit}`;
-		const over = fit.limit !== null && fit.held.some((h) => h.qty > (fit.limit as number));
+		const over = fit.limit !== null && fit.held.some((h) => h.qty + (h.section === 'main' ? champion : 0) > (fit.limit as number));
 		lines.push({
 			tone: over ? 'bad' : 'muted',
 			text: `${fit.held.length ? held : 'Not in the deck'} · ${limit}`,
@@ -133,12 +134,13 @@ function copyLimitFor(types: string[], maxCopiesOverride: number | null): number
 /** The deck-aware facts for one card. A null deck reads as an empty deck. */
 export function deckFit(slug: string, deck: Deck | null, idx: DeckRuleIndexes): DeckFit {
 	const info = idx.cards[slug];
-	const held = deck
+	const held: DeckFit['held'] = deck
 		? SECTION_KEYS.flatMap((section) => {
 				const qty = qtyOf(deck[section], slug);
 				return qty > 0 ? [{ section, qty }] : [];
 			})
 		: [];
+	if (deck?.champion === slug) held.unshift({ section: 'champion', qty: 1 });
 	if (!info) {
 		return { known: false, color: { state: 'n/a' }, champion: { state: 'n/a' }, held, limit: null, banned: false };
 	}

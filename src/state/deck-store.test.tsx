@@ -117,17 +117,18 @@ describe('editing the open deck', () => {
 		expect(s().open?.main).toEqual([]);
 	});
 
-	it('the champion pick needs the Legend tag and follows its copies', () => {
+	it('the champion needs the Legend tag and is not a main-deck card', () => {
 		const { s } = opened('fox');
 		expect(s().placeChampion(IDX, 'lee').why).toBe('champion must match the legend');
 		expect(s().placeChampion(IDX, 'ahri').ok).toBe(true);
 		expect(s().open?.champion).toBe('ahri');
-		expect(s().open?.main).toEqual([{ card: 'ahri', qty: 1 }]);
-		s().changeQty(IDX, 'main', 'ahri', -1);
-		expect(s().open?.champion).toBeUndefined(); // its copies left
+		expect(s().open?.main).toEqual([]);
+		expect(s().pullFromAny(IDX, 'ahri').ok).toBe(true);
+		expect(s().open?.champion).toBeUndefined(); // the browser's minus reaches it
 		s().placeChampion(IDX, 'ahri');
 		s().clickAdd(IDX, 'monk');
 		expect(s().open?.champion).toBeUndefined(); // the new Legend does not match
+		expect(s().open?.main).toEqual([{ card: 'ahri', qty: 1 }]); // kept as an ordinary card
 	});
 
 	it('runes seed 6 / 6 for a two-color Legend and follow the written ratio', () => {

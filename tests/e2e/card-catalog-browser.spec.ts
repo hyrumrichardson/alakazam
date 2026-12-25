@@ -208,3 +208,24 @@ test.describe('without JavaScript', () => {
 		await expect(tiles(page)).toHaveCount(STEP);
 	});
 });
+
+test('field terms search the grid, and stay in the URL', async ({ page }) => {
+	await page.goto('/?q=e%3A2+t%3Aunit');
+	await expect(page.getByRole('searchbox')).toHaveValue('e:2 t:unit');
+	const filtered = page.getByText(/^Showing [\d,]+ of/);
+	await expect(filtered).toBeVisible();
+	const two = await filtered.textContent();
+	await page.getByRole('searchbox').fill('e<=2 t:unit');
+	await expect(filtered).not.toHaveText(two!);
+	await expect(page).toHaveURL(/q=e%3C%3D2\+t%3Aunit/);
+});
+
+test('the grid lays battlefields down when they are all it lists', async ({ page }) => {
+	await page.goto('/?type=battlefield');
+	const art = page.locator('#grid-list [data-tilt-face]').first();
+	await expect(art).toHaveAttribute('data-landscape', '');
+	const box = (await art.boundingBox())!;
+	expect(box.width).toBeGreaterThan(box.height);
+	await page.getByRole('button', { name: 'Reset' }).click();
+	await expect(art).not.toHaveAttribute('data-landscape', '');
+});

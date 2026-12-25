@@ -4,7 +4,7 @@
 // to the UI through a one-shot warning. No DOM assumptions beyond globalThis
 // localStorage, so it runs in the browser and in Node verification runs.
 
-import { createDeck, type Deck } from './deck.ts';
+import { createDeck, upgradeDeck, type Deck } from './deck.ts';
 
 const STORAGE_KEY = 'riftbound-deck-library';
 
@@ -63,7 +63,7 @@ function readLibrary(): Deck[] {
 	try {
 		const file = JSON.parse(raw) as LibraryFile;
 		if (!Array.isArray(file.decks)) throw new Error('bad shape');
-		return file.decks;
+		return file.decks.map(upgradeDeck);
 	} catch (err) {
 		console.warn('riftbound deck library was unreadable; starting empty', err);
 		return [];

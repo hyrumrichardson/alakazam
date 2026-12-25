@@ -17,11 +17,11 @@ The deck manager SHALL display a legality checklist that SHIFTS status after eve
 
 ### Requirement: Structural completion rules
 
-The checker SHALL enforce exact section sizes: exactly 1 legend, exactly 40 cards in the main deck, exactly 12 rune cards, exactly 3 battlefields that are all distinct, and a side deck of at most the side-deck limit. It SHALL count those sizes by copies (not by distinct rows), and SHALL fail any legend slot holding more than one copy of its card or any battlefield slot holding more than one copy of its card.
+The checker SHALL enforce exact section sizes: exactly 1 legend, exactly 39 cards in the main deck beside the chosen champion, exactly 12 rune cards, exactly 3 battlefields that are all distinct, and a side deck of at most the side-deck limit. It SHALL count those sizes by copies (not by distinct rows), and SHALL fail any legend slot holding more than one copy of its card or any battlefield slot holding more than one copy of its card.
 
-#### Scenario: Not exactly 40 in the main deck
+#### Scenario: Not exactly 39 in the main deck
 
-- **WHEN** the main deck holds 39 or 41 cards
+- **WHEN** the main deck holds 38 or 40 cards
 - **THEN** the main-deck rule fails showing current and required counts, and the deck is not legal
 
 #### Scenario: Duplicate battlefields
@@ -88,16 +88,16 @@ The legality checker SHALL treat a card whose Domain set contains the neutral do
 
 ### Requirement: Champion unit requirement
 
-The checker SHALL require the deck to contain at least one main-deck unit whose champion tag matches the chosen Legend's champion tag, and SHALL exclude cards with the Legend's tag that are not units (signatures, the legend itself) from satisfying this.
+The checker SHALL require a chosen champion: a champion unit whose tag matches the chosen Legend's champion tag. It SHALL hold the chosen champion to every rule a main-deck card has but the main deck's size, counting it as one of that card's allowed copies, and SHALL exclude cards with the Legend's tag that are not units (signatures, the legend itself) from satisfying this.
 
 #### Scenario: Tag-matching unit present
 
-- **WHEN** a unit sharing the Legend's champion tag is added to the main deck
+- **WHEN** a champion unit sharing the Legend's champion tag is the chosen champion
 - **THEN** the champion rule passes
 
 #### Scenario: Signatures do not count as champions
 
-- **WHEN** a signature spell sharing the Legend's tag is present but no matching unit is
+- **WHEN** a signature spell sharing the Legend's tag is present but no champion is chosen
 - **THEN** the champion rule still fails
 
 ### Requirement: Signature card limit
