@@ -247,3 +247,46 @@ test('the page never scrolls; only its panes do', async ({ page }) => {
 	const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
 	expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('either column can be hidden so the other takes the whole width', async ({ page }) => {
+	await seedDecks(page, [emptyDeck('x', 'Fresh Fox', LEGEND)]);
+	await openDeck(page, 'x');
+	const panels = page.getByRole('group', { name: 'Visible panels' });
+	const show = (name: string) => panels.getByRole('button', { name, exact: true }).click();
+	const width = async (pane: ReturnType<Page['locator']>) => (await pane.boundingBox())!.width;
+	await expect(panels.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
+
+	await browser(page).evaluate((el: Element) => el.scrollTo(0, 400));
+	await show('Deck only');
+	await expect(browser(page)).toBeHidden();
+	expect(await width(deckPane(page))).toBeGreaterThan(1300);
+
+	await show('Both');
+	await expect(browser(page)).toBeVisible();
+	expect(await width(deckPane(page))).toBeLessThan(750);
+	expect(await browser(page).evaluate((el: Element) => el.scrollTop)).toBe(400);
+
+	await show('Cards only');
+	await expect(deckPane(page)).toBeHidden();
+	expect(await width(browser(page))).toBeGreaterThan(1300);
+	await search(page, CHAMPION_NAME);
+	await browserTile(page, CHAMPION_NAME).getByRole('link').click();
+	await expect.poll(async () => (await storedDecks(page))[0].main).toEqual([{ card: CHAMPION, qty: 1 }]);
+
+	// a champion is picked from the cards, so they come back
+	await show('Deck only');
+	await page.getByRole('button', { name: 'Select champion' }).click();
+	await expect(browser(page)).toBeVisible();
+	await expect(deckPane(page)).toBeVisible();
+});
+
+test('a phone keeps swapping panes and has no panel switch', async ({ page }) => {
+	await seedDecks(page, [emptyDeck('x', 'Fresh Fox', LEGEND)]);
+	await openDeck(page, 'x');
+	await page.getByRole('group', { name: 'Visible panels' }).getByRole('button', { name: 'Cards only' }).click();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(page.getByRole('group', { name: 'Visible panels' })).toBeHidden();
+	await browser(page).getByRole('button', { name: /^Deck/ }).click();
+	await expect(deckPane(page)).toBeVisible();
+	await expect(browser(page)).toBeHidden();
+});

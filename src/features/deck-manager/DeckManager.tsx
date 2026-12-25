@@ -11,6 +11,7 @@ import { useHash, useManagerData } from './boot.ts';
 import { CardBrowser, type DomainEntry } from './CardBrowser.tsx';
 import { DeckBar } from './DeckBar.tsx';
 import { DeckViewer, useLegality } from './DeckViewer.tsx';
+import { PaneSwitch, type PaneLayout } from './PaneSwitch.tsx';
 import { LegalityChecklist } from './viewer/LegalityChecklist.tsx';
 import { CardPeek, type CardPeekHandle } from '../../ui/organisms/peek/CardPeek.tsx';
 import { announce, flashFace, flashSection, registerLiveRegion } from './refusals.ts';
@@ -26,6 +27,8 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 	const [picking, setPicking] = useState(false);
 	const [dragging, setDragging] = useState<string | null>(null);
 	const [view, setView] = useState<'cards' | 'deck'>('cards');
+	/** Large screens: both columns, or one of them across the whole width. */
+	const [layout, setLayout] = useState<PaneLayout>('both');
 	const appRef = useRef<HTMLDivElement>(null);
 	const browserRef = useRef<HTMLElement>(null);
 	const viewerRef = useRef<HTMLElement>(null);
@@ -90,6 +93,7 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 				shared={shared}
 				legal={legal}
 				legality={ready ? <LegalityChecklist deck={deck} idx={idx} /> : null}
+				panes={<PaneSwitch layout={layout} onChange={setLayout} />}
 				totalCopies={totalCopies}
 				active={active}
 				onRename={(name) => {
@@ -144,8 +148,8 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 				</a>
 			</div>
 
-			{/* The two working columns are equal on large screens; each sits in its own frame. */}
-			<div ref={appRef} id="deck-app" data-view={view} hidden={!ready} className="mt-1 grid min-h-0 flex-1 gap-6 lg:grid-cols-2 lg:gap-x-2">
+			{/* The two working columns are equal on large screens, unless one is hidden; each sits in its own frame. */}
+			<div ref={appRef} id="deck-app" data-view={view} data-layout={layout} hidden={!ready} className="mt-1 grid min-h-0 flex-1 gap-6 lg:grid-cols-2 lg:gap-x-2">
 				{ready && (
 					<>
 						<CardBrowser
@@ -261,7 +265,11 @@ export function DeckManager({ domains }: { domains: DomainEntry[] }) {
 												flashSection('legend', 'champion must match the legend');
 											}
 										}),
-									toggleChampionPicking: () => setPicking((on) => !on),
+									toggleChampionPicking: () => {
+										// the pick is made in the card browser, so it has to be there
+										if (!picking && layout === 'deck') setLayout('both');
+										setPicking(!picking);
+									},
 									setRuneRatio: (domain, target) => edit(() => store().setRuneRatio(idx, domain, target)),
 									focusSection: (section) => {
 										setActive(section);

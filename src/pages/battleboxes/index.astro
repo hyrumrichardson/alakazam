@@ -1,0 +1,16 @@
+---
+// Battleboxes (battlebox spec): the list, or one box when the address names it.
+import Base from '../../layouts/Base.astro';
+import { Battleboxes } from '../../features/battlebox/Battleboxes';
+import { battleboxData } from '../../server/battlebox-data';
+---
+
+<Base title="Battleboxes — Alakazam">
+	<header class="page-head">
+		<div>
+			<h1 class="page-title">Battleboxes</h1>
+			<p class="page-lede">Group decks, sort them by color and archetype, and print their labels.</p>
+		</div>
+	</header>
+	<Battleboxes client:load {...battleboxData} />
+</Base>

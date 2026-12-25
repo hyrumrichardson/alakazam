@@ -40,16 +40,16 @@ On phone-width screens the header navigation SHALL center its content horizontal
 
 ### Requirement: Navigation entries and order
 
-The navigation SHALL offer exactly these destinations, in this order: Decks, Browse cards. The entry for the current page SHALL keep its current-page indication. There SHALL be no Sets entry.
+The navigation SHALL offer exactly these destinations, in this order: Decks, Battleboxes, Browse cards. The entry for the current page SHALL keep its current-page indication. There SHALL be no Sets entry.
 
 #### Scenario: Order of entries
 
 - **WHEN** a user looks at the navigation on any page
-- **THEN** the links read, left to right, Decks then Browse cards, and no other destinations are listed
+- **THEN** the links read, left to right, Decks, Battleboxes, then Browse cards, and no other destinations are listed
 
 #### Scenario: Current page indication
 
-- **WHEN** the user is on the deck library, deck manager, or card grid
+- **WHEN** the user is on the deck library, deck manager, battleboxes, or card grid
 - **THEN** the corresponding entry is marked as the current page
 
 ### Requirement: One identical header on every page
@@ -71,16 +71,16 @@ The app SHALL render the same header, including its branch decoration, on every 
 - **WHEN** the window is phone-width on any page
 - **THEN** the header still matches across pages, with the sprigs scaled or hidden the same way everywhere
 
-### Requirement: Header brand is named BandleBox
-The header brand SHALL display the name "BandleBox" on every page, at every screen width, and SHALL link home. The browser tab title of every page SHALL identify the app as BandleBox.
+### Requirement: Header brand is named Alakazam
+The header brand SHALL display the name "Alakazam" on every page, at every screen width, and SHALL link home. The browser tab title of every page SHALL identify the app as Alakazam.
 
 #### Scenario: Brand text on desktop and phone
 - **WHEN** any page is opened at desktop or phone width
-- **THEN** the header brand reads "BandleBox" and no "Riftbound" or "Deck Manager" wordmark text appears in it
+- **THEN** the header brand reads "Alakazam" and no "Riftbound" or "Deck Manager" wordmark text appears in it
 
 #### Scenario: Home link and tab title
 - **WHEN** a user activates the brand, or looks at the browser tab of any page
-- **THEN** the brand leads to the home page, and the tab title ends with or equals "BandleBox"
+- **THEN** the brand leads to the home page, and the tab title ends with or equals "Alakazam"
 
 ### Requirement: Current page is lamplit
 The navigation entry for the current page SHALL be lamplit: its label in the app's lantern-gold token, and a warm pool of the same gold light sitting on the stretch of the header's branch below it, as if a lantern hung there. The light SHALL fall on the branch, with a blurred foot that fades out through the branch, and SHALL NOT extend below the branch. It SHALL add no icon, rule or other element beside the label, so marking a page never moves a label. Entries that are not current SHALL be unlit, their labels a step quieter than the lit one; hovering one MAY preview a faint light.

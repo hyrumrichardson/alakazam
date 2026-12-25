@@ -1,4 +1,4 @@
-# Design system — BandleBox
+# Design system — Alakazam
 
 A local-first card catalog and deck builder. The interface is an **Operate**
 surface inside the Bandlewood: a desk at dusk, a warm lamp, cards fanned out,
@@ -126,6 +126,8 @@ repeated inside panels.
   cards slide under its foot through a short fade that comes in only once the column
   has scrolled (`.browser-chrome`, mirroring the frame's foot fade). No grip or drag
   resizes either column.
+- At `lg` three pills in the deck bar (`PaneSwitch`: Cards only, Both, Deck only) can hide
+  either column; the one left takes the whole width. Both show when the page opens.
 - Below `lg` the Deck / Back to cards buttons swap the browser and the deck as
   panes, so the deck is never buried behind an endless list. Each pane fills the
   same working height and scrolls inside its own frame; hiding one pane keeps
@@ -139,7 +141,8 @@ repeated inside panels.
   them and the rune count "12 / 12" in their caption (`.rune-cap`); there is no
   separate Rune deck section. Below 30rem (container query on `.sheet`) the pair
   and the runes stack. Battlefields share one row three across
-  (`.battlefield-row`). The rune cards' foot is their count and remove only,
+  (`.battlefield-row`). From 58rem the battlefields stand beside the Legend
+  section instead of under it. The rune cards' foot is their count and remove only,
   since the slider sets the counts.
   The empty Champion slot is itself the picking button
   (`.champion-slot`, lit gold while picking); there is no select or switch
@@ -189,6 +192,9 @@ the header branch are module territory. Either way, colors come from the tokens
 - **Frame** — `.frame`, `.frame--lit`, `.frame--quiet`, `.frame-body`, `.bd-frame`,
   `.deck-frame` (see above). Used on the two working columns only, not on cards or
   dialogs.
+- **Printed labels** — `features/battlebox/Labels.module.css` is paper, not screen: cm and pt
+  sizes, black on white, no tokens. 5 x 12 cm cells, 4 x 2 on US Letter. The sheets are the
+  only thing `/battleboxes/labels` prints.
 - **Buttons** — one `.btn`, five roles by `data-variant`, set by what the
   control does and not by how loud it should be. **primary** is the struck-gold
   plate (the one thing a screen is for); the **default** is a deep-walnut plate

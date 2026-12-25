@@ -34,7 +34,7 @@ const payload = buildGridPayload();
 const initial = payload.slice(0, GRID_STEP).map(({ slug, name, meta, art }) => ({ slug, name, meta, art }));
 ---
 
-<Base title="Browse cards — BandleBox">
+<Base title="Browse cards — Alakazam">
 	<CatalogHead cardCount={index.cards.length} setCount={index.sets.length} />
 	<CatalogGrid client:load initial={initial} total={payload.length} types={types} rarities={rarities} sets={sets} />
 	<script type="application/json" id={PAYLOAD_IDS.grid} set:html={escapedJson(payload)} />

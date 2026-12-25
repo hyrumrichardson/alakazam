@@ -63,6 +63,30 @@ The system SHALL let users create a deck through a creation modal that asks for 
 - **WHEN** a user deletes a deck
 - **THEN** the system shows a confirmation and only removes the deck after the user confirms
 
+### Requirement: Import a pasted deck list
+
+The system SHALL let users paste a deck as plain text on the Decks page and save it as a new deck. Section headers SHALL be accepted in their common variations, and card names SHALL match regardless of capitals, accents and punctuation. Before saving, the system SHALL list every line it could not match and warn about section counts other than 1 legend, 1 champion, 39 other main-deck cards, 3 battlefields, 12 runes and 10 side-deck cards. Neither stops the import as long as one card matched.
+
+#### Scenario: Import a complete list
+
+- **WHEN** a user pastes a complete list and accepts
+- **THEN** a new deck with those cards is saved and opens in the deck manager, with the listed champion in the Champion zone and counted in the main deck
+
+#### Scenario: A line matches no card
+
+- **WHEN** a pasted line names no card in the local snapshot
+- **THEN** the line is shown with its line number, and the rest of the list can still be imported without it
+
+#### Scenario: Wrong counts
+
+- **WHEN** a section's count differs from the expected one
+- **THEN** a warning names the section, its count and the expected count
+
+#### Scenario: Cancel discards the import
+
+- **WHEN** a user cancels the import dialog
+- **THEN** no deck is created
+
 ### Requirement: Deck list is a tile grid with Legend covers
 
 The Decks page SHALL present saved decks as a square-tile grid where each tile's front image is the art of that deck's chosen Legend, drawn from a larger image variant than the small picker thumbnails so it stays sharp at tile size, and SHALL reserve a deck-sized tile with a plus affordance for creating a deck, so the page reads as a game deck-collection screen.

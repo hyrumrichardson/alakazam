@@ -1,10 +1,12 @@
-# BandleBox
+# Alakazam
 
 *A desk at dusk in the Bandlewood: a lantern lit, a branch across the window, a fan of cards under the lamp, and a quiet voice checking your count.*
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**BandleBox is a free, open-source card catalog and deck builder for Riftbound.** Browse the full English card pool, build a deck against the real constructed rules, see at a glance whether it is legal, and send it to someone as a link. It is a static site: no server, no accounts, no database. The catalog is a local snapshot, so everything except card art works offline.
+A fork of [BandleBox](https://github.com/anammbenitez/Bandlebox) by Ana María Marrero Benítez.
+
+**Alakazam is a free, open-source card catalog and deck builder for Riftbound.** Browse the full English card pool, build a deck against the real constructed rules, see at a glance whether it is legal, and send it to someone as a link. It is a static site: no server, no accounts, no database. The catalog is a local snapshot, so everything except card art works offline.
 
 INDEX:
 
@@ -32,10 +34,18 @@ INDEX:
 
 - Click a card or drag it onto a section to add a copy. Each section only accepts the right card type: a Legend zone for legends, battlefields for battlefields, a rune deck for runes, and main and side decks for units, spells and gear.
 - Section pills (All, Legend, Main deck, Battlefields, Runes) narrow the browser to the section you are filling. Once a Legend is chosen, the Domain filter starts on that Legend's two colors.
+- Hide the card browser or the deck to give the other the full width.
 - Write your rune ratio as a count per color and the rune deck fills to match.
 - Give the deck a Champion beside the Legend; its copies live in the main deck.
 - Pause on any card in the deck manager (or focus it with the keyboard) and a quiet peek shows its name, domain emblems, type, cost and printed text. It never opens while you are clicking, dragging or scrolling.
 - Your deck library keeps every deck in the browser, with a live legal / not-legal badge and a Legend cover on each tile.
+- Import a deck by pasting its text list. Before anything is saved you see which lines matched no card and which counts are off.
+
+**Battleboxes** (`/battleboxes`)
+
+- Group decks from your library into a battlebox, and see it by color or by archetype, with a count per color so gaps show.
+- Give each deck an archetype, a decklist link, ratings, key cards and strategy tips. They belong to the deck, so every battlebox it is in shows the same.
+- Print labels to cut out: 5 x 12 cm each on US Letter, with the name, colors, archetype, ratings and a QR code to the decklist, plus an optional second panel with key cards and tips. Print at 100%.
 
 **Share a deck**
 
@@ -78,8 +88,8 @@ The checks are specified in [`openspec/specs/deck-legality/spec.md`](openspec/sp
 You need Node.js 22.23.4 or newer and a network connection for the first refresh (and later for card art).
 
 ```bash
-git clone https://github.com/anammbenitez/Bandlebox.git
-cd Bandlebox
+git clone https://github.com/hyrumrichardson/alakazam.git
+cd alakazam
 npm install
 npm run refresh
 npm run dev
@@ -146,6 +156,10 @@ The JSON is compact: `{ v, n, s, c? }` for schema version, deck name, sections a
 
 All decks live in one versioned `localStorage` entry (`riftbound-deck-library`), saved after every change. When storage is unavailable or full, the store falls back to memory and warns once that decks are not being saved. A deck saved from a shared link becomes a new deck with its own identity.
 
+### Importing a list
+
+**Import a list** on `/decks` reads one `<count> <card name>` per line under section headers (`src/domain/deck-import.ts`). Headers may be written several ways (`MainDeck:` / `Main Deck:`, `Runes:` / `Rune Pool:`, `Sideboard:` / `Side Deck:`), and capitals, accents and punctuation in card names do not matter. A Legend is found as `LeBlanc, Deceiver` or by its title alone. The Champion is counted into the main deck, so a list with 1 Champion and 39 main-deck cards imports as 40. Lines that match no card are listed and left out; wrong counts are warnings and do not stop the import.
+
 ### Card art
 
 Art is never mirrored. The browser requests OpenRift's media paths when it needs a card, and `src/domain/card-image.ts` is the one place that decides which size: the largest (`full`) for a card's hero image, `400w` for tiles and card faces, `240w` for thumbnails. A failed size degrades to a smaller one, then to a quiet no-art state, never a broken-image icon.
@@ -159,7 +173,7 @@ scripts/
   check-structure.mjs  .astro only in pages and layouts, no barrel files
 src/
   pages/ layouts/      Astro: routes and the document, composing React components
-  features/            catalog-grid, card-detail, deck-library, deck-manager (with its card peek)
+  features/            catalog-grid, card-detail, deck-library, deck-manager (with its card peek), battlebox
   ui/                  the shared React kit: atoms, molecules, organisms, hooks
   state/               the deck store (Zustand) shared by the library and the manager
   behaviors/           small framework-free scripts: card tilt, image fallback, back-to-deck link
@@ -192,7 +206,7 @@ Issues and pull requests are welcome.
 
 ## Data ownership
 
-BandleBox is an unofficial fan project. It is not affiliated with, endorsed by, or sponsored by Riot Games or OpenRift.
+Alakazam is an unofficial fan project. It is not affiliated with, endorsed by, or sponsored by Riot Games or OpenRift.
 
 - Card data comes from the OpenRift catalog API. Card text, card art, the card symbols and the domain emblems belong to Riot Games, and OpenRift cannot grant rights to them.
 - This repository contains none of it. `data/` is git-ignored: `npm run refresh` downloads the catalog and the symbols onto your machine only, and card art is requested from OpenRift when a card is shown, never stored.
@@ -202,6 +216,6 @@ BandleBox is an unofficial fan project. It is not affiliated with, endorsed by, 
 
 ## License
 
-BandleBox's own code and documents are released under the [MIT License](LICENSE).
+Alakazam's own code and documents are released under the [MIT License](LICENSE).
 
 That license covers this repository's files only. It does not cover, and cannot grant rights to, Riftbound card data, text, art, symbols or names. Those stay with Riot Games and OpenRift; see [Data ownership](#data-ownership).

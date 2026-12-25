@@ -22,7 +22,7 @@ const domains = ((snapshot.enums?.domains ?? []) as Array<{ slug: string; label?
 }));
 ---
 
-<Base title="Deck manager — BandleBox" wide appShell>
+<Base title="Deck manager — Alakazam" wide appShell>
 	<DeckManager client:load domains={domains} />
 	<script type="application/json" id={PAYLOAD_IDS.deckCards} set:html={cardPayload} />
 	<script type="application/json" id={PAYLOAD_IDS.deckRules} set:html={ruleIndexes} />
@@ -66,6 +66,16 @@ const domains = ((snapshot.enums?.domains ?? []) as Array<{ slug: string; label?
 		}
 		#deck-app[data-view='deck'] #deck-browser,
 		#deck-app[data-view='deck'] .bd-frame {
+			display: none;
+		}
+	}
+	/* At lg one column can be hidden; the other takes the whole width. */
+	@media (min-width: 64rem) {
+		#deck-app:is([data-layout='cards'], [data-layout='deck']) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		#deck-app[data-layout='cards'] #deck-viewer,
+		#deck-app[data-layout='deck'] .bd-frame {
 			display: none;
 		}
 	}

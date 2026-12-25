@@ -19,7 +19,7 @@ const { card } = Astro.props;
 const detail = buildCardDetail(card);
 ---
 
-<Base title={`${card.name} — BandleBox`} roomy fitScreen>
+<Base title={`${card.name} — Alakazam`} roomy fitScreen>
 	<DeckReturnLink />
 	<CardDetail client:load card={detail} />
 </Base>

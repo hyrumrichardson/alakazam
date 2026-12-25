@@ -40,6 +40,21 @@ export interface DeckSlot {
 	qty: number;
 }
 
+/** What a printed deck label says beyond the deck's name and colors
+ *  (battlebox spec). Typed by the player; every part may be blank. */
+export interface DeckLabel {
+	archetype: string;
+	subArchetype: string;
+	/** Where the label's QR code leads. */
+	link: string;
+	/** 1 to 5 each; absent is unrated. */
+	ratings: Partial<Record<'complex' | 'proactive' | 'interactive', number>>;
+	/** One per line. */
+	keyCards: string;
+	/** One per line. */
+	tips: string;
+}
+
 export interface Deck {
 	id: string;
 	name: string;
@@ -55,6 +70,8 @@ export interface Deck {
 	 *  champion-unit slug shown beside the legend. Optional — absent on decks
 	 *  stored before the zone existed; copies always live in `main`. */
 	champion?: string;
+	/** Optional: absent until the player fills in the deck's label. Not part of share links. */
+	label?: DeckLabel;
 }
 
 export type SectionKey = 'legend' | 'battlefields' | 'main' | 'rune' | 'side';

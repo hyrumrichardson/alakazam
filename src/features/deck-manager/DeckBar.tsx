@@ -18,6 +18,8 @@ interface DeckBarProps {
 	legal: boolean | null;
 	/** The legality checklist, revealed while the verdict pill is hovered or focused. */
 	legality?: ReactNode;
+	/** The switch for which columns show, on large screens. */
+	panes?: ReactNode;
 	totalCopies: number;
 	active: SectionKey;
 	onRename(name: string): boolean;
@@ -25,7 +27,7 @@ interface DeckBarProps {
 	onSaveShared(): void;
 }
 
-export function DeckBar({ name, fallbackTitle, fallbackMeta, shared, legal, legality, totalCopies, active, onRename, onShare, onSaveShared }: DeckBarProps) {
+export function DeckBar({ name, fallbackTitle, fallbackMeta, shared, legal, legality, panes, totalCopies, active, onRename, onShare, onSaveShared }: DeckBarProps) {
 	const [draft, setDraft] = useState<string | null>(null);
 	const [note, setNote] = useState<string | null>(null);
 	const [shareLabel, setShareLabel] = useState('Copy deck link');
@@ -99,6 +101,7 @@ export function DeckBar({ name, fallbackTitle, fallbackMeta, shared, legal, lega
 				</p>
 			</div>
 			<div id="deck-actions" hidden={!open} className="flex flex-wrap items-center gap-1.5">
+				{panes}
 				<div className="verdict-wrap" tabIndex={legality ? 0 : undefined} aria-describedby={legality ? 'deck-legality' : undefined}>
 					<VerdictBadge id="deck-verdict" kind="verdict" legal={legal} />
 					{legality}

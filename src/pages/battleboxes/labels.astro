@@ -1,0 +1,40 @@
+---
+// The printable labels of one battlebox (#b/<id>). On paper only the sheets
+// remain: the site around them is hidden and the page margins are theirs.
+import Base from '../../layouts/Base.astro';
+import { LabelSheets } from '../../features/battlebox/LabelSheets';
+import { battleboxData } from '../../server/battlebox-data';
+---
+
+<Base title="Deck labels — Alakazam">
+	<header class="page-head no-print">
+		<div>
+			<h1 class="page-title">Deck labels</h1>
+		</div>
+	</header>
+	<LabelSheets client:load {...battleboxData} />
+</Base>
+
+<style is:global>
+	@page {
+		size: letter;
+		margin: 0;
+	}
+	@media print {
+		html,
+		body {
+			min-height: 0 !important;
+			background: none !important;
+		}
+		.site-header,
+		.skip-link,
+		.colophon,
+		.no-print {
+			display: none !important;
+		}
+		body > main {
+			max-width: none !important;
+			padding: 0 !important;
+		}
+	}
+</style>

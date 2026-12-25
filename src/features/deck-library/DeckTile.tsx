@@ -87,21 +87,39 @@ export function DeckTile({ deck, legal, legend, confirming, onRename, onDelete, 
 	);
 }
 
-export function CreateTile({ onOpen }: { onOpen: () => void }) {
+interface PlaceTileProps {
+	id: string;
+	label: string;
+	caption: string;
+	/** The mark in the ring, drawn on a 14 x 14 grid. */
+	icon: string;
+	onOpen: () => void;
+}
+
+/** A place for a deck that is not there yet. */
+function PlaceTile({ id, label, caption, icon, onOpen }: PlaceTileProps) {
 	return (
 		<li className={styles.item}>
 			<div className={styles.face} data-empty="">
-				<button id="open-create-modal" type="button" aria-label="Create a new deck" className={styles.createTile} onClick={onOpen}>
+				<button id={id} type="button" aria-label={label} className={styles.createTile} onClick={onOpen}>
 					<span className={styles.createTileIcon}>
 						<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-							<path d="M7 2.5v9M2.5 7h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+							<path d={icon} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
 						</svg>
 					</span>
 				</button>
 			</div>
 			<div className={styles.label}>
-				<span className={styles.name}>New deck</span>
+				<span className={styles.name}>{caption}</span>
 			</div>
 		</li>
 	);
+}
+
+export function CreateTile({ onOpen }: { onOpen: () => void }) {
+	return <PlaceTile id="open-create-modal" label="Create a new deck" caption="New deck" icon="M7 2.5v9M2.5 7h9" onOpen={onOpen} />;
+}
+
+export function ImportTile({ onOpen }: { onOpen: () => void }) {
+	return <PlaceTile id="open-import-modal" label="Import a deck list" caption="Import a list" icon="M7 2v6.5M4.25 6 7 8.75 9.75 6M2.5 11.75h9" onOpen={onOpen} />;
 }

@@ -1,6 +1,6 @@
 // openspec/specs/deck-library + deck-legality (badges)
 import { test, expect } from './fixtures';
-import { emptyDeck, LEGEND, LEGEND_NAME, legalDeck, seedDecks, storedDecks } from './decks';
+import { CHAMPION, emptyDeck, LEGEND, LEGEND_NAME, legalDeck, seedDecks, storedDecks } from './decks';
 
 test('an empty library invites the first deck', async ({ page }) => {
 	await seedDecks(page, []);
@@ -44,6 +44,44 @@ test('cancel keeps everything as it was', async ({ page }) => {
 	await page.getByRole('button', { name: 'Create a new deck' }).click();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
+});
+
+test('a pasted list shows what did not match, then becomes a deck', async ({ page }) => {
+	await seedDecks(page, []);
+	await page.goto('/decks');
+	await page.getByRole('button', { name: 'Import a deck list' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Import a list' });
+	const accept = dialog.getByRole('button', { name: 'Import deck' });
+	await expect(accept).toBeDisabled();
+	await dialog
+		.getByRole('textbox', { name: 'Deck list' })
+		.fill('Legend:\n1 Ahri, Nine-Tailed Fox\n\nChampion:\n1 ahri alluring\n\nRunes:\n6 Calm Rune\n6 Mind Rune\n\nMainDeck:\n3 Not A Real Card');
+	await expect(dialog.getByText('14 cards matched.')).toBeVisible();
+	await expect(dialog.getByText(/Line 12: “3 Not A Real Card”/)).toBeVisible();
+	await expect(dialog.getByText('Battlefields: 0, expected 3')).toBeVisible();
+	await accept.click();
+	await expect(page).toHaveURL(/\/decks\/build#d\/.+/);
+	const decks = await storedDecks(page);
+	expect(decks).toHaveLength(1);
+	expect(decks[0].name).toBe('Ahri, Nine-Tailed Fox');
+	expect(decks[0].legend).toEqual([{ card: LEGEND, qty: 1 }]);
+	expect(decks[0].champion).toBe(CHAMPION);
+	expect(decks[0].main).toEqual([{ card: CHAMPION, qty: 1 }]);
+});
+
+test('Escape discards a pasted list', async ({ page }) => {
+	await seedDecks(page, []);
+	await page.goto('/decks');
+	const open = page.getByRole('button', { name: 'Import a deck list' });
+	await open.click();
+	const box = page.getByRole('textbox', { name: 'Deck list' });
+	await box.fill('6 Calm Rune');
+	await page.keyboard.press('Escape');
+	await expect(box).toBeHidden();
+	await expect(open).toBeFocused();
+	expect(await storedDecks(page)).toHaveLength(0);
+	await open.click();
+	await expect(box).toHaveValue('');
 });
 
 test('tiles show the Legend cover, the counts and a live legality badge', async ({ page }) => {

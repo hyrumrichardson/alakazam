@@ -198,6 +198,7 @@
 
 	.nav-link {
 		position: relative;
+		white-space: nowrap;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
@@ -206,6 +207,22 @@
 		/* unlit links sit a step back so the lamplit one reads at a glance */
 		color: var(--color-slate-400);
 		transition: color 140ms ease;
+	}
+
+	/* three links beside the brand on a phone, without a sideways scroll */
+	@media (max-width: 39.99rem) {
+		.nav-link {
+			font-size: 0.8125rem;
+		}
+
+		.nav-brand {
+			gap: 0.25rem;
+			font-size: 0.875rem;
+		}
+
+		.nav-brand > .brand-mark {
+			height: 2rem;
+		}
 	}
 
 	.nav-link:hover {
@@ -1730,6 +1747,27 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(max(6.5rem, calc((100% - 0.75rem) / 3)), 1fr));
 		gap: 0.375rem;
+	}
+
+	/* A wide sheet (the deck shown alone): the battlefields stand beside the
+	 * Legend section instead of growing across the whole sheet under it. */
+	@container (min-width: 58rem) {
+		.sheet-table {
+			display: grid;
+			grid-template-columns: 35rem minmax(0, 1fr);
+		}
+
+		.sheet-table > [data-section="legend"] {
+			border-bottom: 0;
+		}
+
+		.sheet-table > [data-section="battlefields"] {
+			border-left: var(--table-rule);
+		}
+
+		.battlefield-row {
+			max-width: 52rem;
+		}
 	}
 
 	/* Legend and Champion: two columns of exactly one width, so the cards match. */

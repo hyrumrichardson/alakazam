@@ -2,10 +2,11 @@
 import { test, expect } from './fixtures';
 
 const PAGES = [
-	{ path: '/', title: 'Browse cards — BandleBox', current: 'Browse cards' },
-	{ path: '/decks', title: /BandleBox/, current: 'Decks' },
-	{ path: '/decks/build', title: /BandleBox/, current: 'Decks' },
-	{ path: '/cards/ahri-alluring', title: 'Ahri, Alluring — BandleBox', current: null },
+	{ path: '/', title: 'Browse cards — Alakazam', current: 'Browse cards' },
+	{ path: '/decks', title: /Alakazam/, current: 'Decks' },
+	{ path: '/decks/build', title: /Alakazam/, current: 'Decks' },
+	{ path: '/battleboxes', title: 'Battleboxes — Alakazam', current: 'Battleboxes' },
+	{ path: '/cards/ahri-alluring', title: 'Ahri, Alluring — Alakazam', current: null },
 ];
 
 for (const p of PAGES) {
@@ -13,11 +14,11 @@ for (const p of PAGES) {
 		await page.goto(p.path);
 		await expect(page).toHaveTitle(p.title);
 		const nav = page.getByRole('navigation').first();
-		const brand = nav.getByRole('link', { name: 'BandleBox — home' });
+		const brand = nav.getByRole('link', { name: 'Alakazam — home' });
 		await expect(brand).toBeVisible();
 		await expect(brand).toHaveAttribute('href', '/');
-		await expect(brand).toContainText('BandleBox');
-		await expect(nav.getByRole('link')).toHaveText(['BandleBox', 'Decks', 'Browse cards']);
+		await expect(brand).toContainText('Alakazam');
+		await expect(nav.getByRole('link')).toHaveText(['Alakazam', 'Decks', 'Battleboxes', 'Browse cards']);
 		const current = nav.locator('[aria-current="page"]');
 		if (p.current) {
 			await expect(current).toHaveCount(1);
@@ -43,7 +44,7 @@ test('on a phone the nav stays usable without horizontal scroll', async ({ page 
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/');
 	const nav = page.getByRole('navigation').first();
-	for (const name of ['BandleBox — home', 'Decks', 'Browse cards']) {
+	for (const name of ['Alakazam — home', 'Decks', 'Battleboxes', 'Browse cards']) {
 		await expect(nav.getByRole('link', { name, exact: true })).toBeInViewport();
 	}
 	const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

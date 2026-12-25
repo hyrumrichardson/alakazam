@@ -1,5 +1,5 @@
-// The app-wide header (site-navigation spec): brand, then Decks and Browse
-// cards, fixed while the page scrolls, with the painted branch and two
+// The app-wide header (site-navigation spec): brand, then Decks, Battleboxes
+// and Browse cards, fixed while the page scrolls, with the painted branch and two
 // flowering sprigs along its underside (DESIGN.md: the only painted detail).
 // Every page shows this exact header; only the current-page marker moves.
 // The layout persists it across navigations (it is never torn down and
@@ -16,6 +16,7 @@ export interface SiteHeaderImages {
 
 const NAV = [
 	{ href: '/decks', label: 'Decks', match: (p: string) => p.startsWith('/decks') },
+	{ href: '/battleboxes', label: 'Battleboxes', match: (p: string) => p.startsWith('/battleboxes') },
 	{ href: '/', label: 'Browse cards', match: (p: string) => p === '/' },
 ];
 
@@ -23,8 +24,8 @@ export function SiteHeader({ currentPath: builtPath, images }: { currentPath: st
 	const currentPath = useCurrentPath(builtPath);
 	return (
 		<header className="site-header sticky top-0 z-40 pb-1">
-			<nav id="site-nav" className="site-nav nav-wide mx-auto max-w-none gap-4 px-4 sm:gap-6">
-				<a href="/" className="nav-brand" aria-label="BandleBox — home">
+			<nav id="site-nav" className="site-nav nav-wide mx-auto max-w-none gap-2 px-2 sm:gap-6 sm:px-4">
+				<a href="/" className="nav-brand" aria-label="Alakazam — home">
 					<img
 						src={images.logo.src}
 						srcSet={images.logo.srcSet}
@@ -35,7 +36,7 @@ export function SiteHeader({ currentPath: builtPath, images }: { currentPath: st
 						height={images.logo.height}
 						className="brand-mark"
 					/>
-					<span>BandleBox</span>
+					<span>Alakazam</span>
 				</a>
 				{/* a twig planted in the header's branch, between the brand and the
 				    pages, with a flowering knot of the center sprig where they join */}

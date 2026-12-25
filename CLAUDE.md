@@ -51,7 +51,7 @@ Key modules:
 - `domain/card-image.ts` — URL scheme, variant per role (`hero` = `full`, `tile` = `400w`, `thumb` = `240w`), dimensions. Use `<CardImage imageId role />`. The smaller variants ride as `data-fallback`; `behaviors/image-fallback.ts` (inlined in `Base.astro`) degrades, then removes, a failing image. React cannot render `onerror`.
 - `domain/card-text.ts` — tokenizer; `ui/molecules/CardText.tsx` renders it. `domain/deck-share.ts` — share links in the URL hash. `domain/deck-return.ts` — `?from=` back to the page a card link was opened from (any address inside this site is accepted, nothing else); the card page's Back is the browser's back when the previous page is on this site.
 
-Routes: `/` (grid), `/cards/[slug]`, `/decks` (library), `/decks/build` (manager; deck from the hash), `/peek/[slug].json` (static endpoint, one per card: `{ facts }`, rendered by `PeekFacts`; fetched lazily once a dwell completes; nothing in it depends on the deck).
+Routes: `/battleboxes` (boxes; one box from `#b/<id>`), `/battleboxes/labels` (the same box's printed labels; `Labels.module.css` uses real cm sizes and black on white, not tokens), `/` (grid), `/cards/[slug]`, `/decks` (library), `/decks/build` (manager; deck from the hash), `/peek/[slug].json` (static endpoint, one per card: `{ facts }`, rendered by `PeekFacts`; fetched lazily once a dwell completes; nothing in it depends on the deck).
 
 **Card description = the printing's printed text.** Its `printedEffectText` then `printedRulesText`, rendered through `CardText`; keywords appear inside it as `[Keyword]` labels. The card record's `keywords` array is a search index, never rendered on its own.
 

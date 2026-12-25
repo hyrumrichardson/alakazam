@@ -7,7 +7,7 @@
 // can be shown where it happened. Every accepted change goes through commit():
 // the champion pick is settled, the deck saved, the library refreshed.
 import { createStore, useStore, type StoreApi } from 'zustand';
-import { cleanDeckName, qtyOf, SECTION_KEYS, type Deck, type SectionKey } from '../domain/deck.ts';
+import { cleanDeckName, qtyOf, SECTION_KEYS, type Deck, type DeckLabel, type SectionKey } from '../domain/deck.ts';
 import {
 	canAdd,
 	naturalSection,
@@ -41,8 +41,12 @@ export interface DeckStoreState {
 
 	load(): void;
 	create(name: string, legendSlug?: string): Deck;
+	/** Saves a deck read from a pasted list under a new identity. */
+	importDeck(deck: Deck): Deck;
 	rename(id: string, name: string): void;
 	remove(id: string): void;
+	/** Saves what the deck's printed label says. */
+	setLabel(id: string, label: DeckLabel): void;
 
 	openOwned(id: string): boolean;
 	openShared(deck: Deck): void;
@@ -103,12 +107,24 @@ export function createDeckStore(repo: DeckRepository): StoreApi<DeckStoreState> 
 				set({ library: repo.list() });
 				return deck;
 			},
+			importDeck(list) {
+				const deck = repo.adopt(list);
+				set({ library: repo.list() });
+				return deck;
+			},
 			rename(id, name) {
 				repo.rename(id, name);
 				set({ library: repo.list() });
 			},
 			remove(id) {
 				repo.remove(id);
+				set({ library: repo.list() });
+			},
+
+			setLabel(id, label) {
+				const deck = repo.get(id);
+				if (!deck) return;
+				repo.save({ ...deck, label });
 				set({ library: repo.list() });
 			},
 

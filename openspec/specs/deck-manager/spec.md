@@ -205,6 +205,25 @@ On large screens, the deck manager SHALL lay the card browser and deck viewer ou
 - **WHEN** a viewer-width value from an earlier visit exists in local browser storage
 - **THEN** the deck manager still renders the equal split and never applies the stored width
 
+### Requirement: Either column can be hidden
+
+On large screens, the deck bar SHALL offer a switch between the card browser only, both columns, and the deck viewer only. A column shown alone SHALL take the full working width, and the switch SHALL stay visible in every state. Both columns SHALL show when the deck manager opens. Hiding a column SHALL keep its search, filters and scroll position.
+
+#### Scenario: Deck only
+
+- **WHEN** a user chooses "Deck only"
+- **THEN** the card browser is hidden and the deck viewer fills the working width
+
+#### Scenario: Cards only
+
+- **WHEN** a user chooses "Cards only"
+- **THEN** the deck viewer is hidden, the card browser fills the working width, and clicking a card still adds it to the deck
+
+#### Scenario: Picking a champion brings the cards back
+
+- **WHEN** a user starts picking a champion while only the deck shows
+- **THEN** both columns show, so the champion can be chosen from the card browser
+
 ### Requirement: Two-column layout fits the screen
 
 On the deck manager's two-column layout (large screens), the card browser and the deck viewer SHALL each be confined within the visible screen height rather than extend the page, and each side SHALL scroll its own contents independently: the deck viewer within its panel and the card grid within the browser column. Working one side SHALL not scroll the other side's contents, and the deck sections or browser content that exceed the screen remain reachable through each side's own scrolling.
@@ -302,7 +321,7 @@ The deck viewer SHALL provide a Champion zone directly to the right of the Legen
 
 ### Requirement: Deck viewer presents the field zones
 
-At desktop sizes, the deck viewer SHALL present the deck zones in a field-like layout within its panel: the Legend section holding the Legend, the Champion zone and the two rune cards (the rune slider under the rune cards) in one row at the top, with the Battlefields (a horizontal row) under it, and a main-deck grid of comfortably sized cards that reflows with the panel width instead of many tiny columns. The viewer's equal half of the desktop workspace SHALL be wide enough for this layout.
+At desktop sizes, the deck viewer SHALL present the deck zones in a field-like layout within its panel: the Legend section holding the Legend, the Champion zone and the two rune cards (the rune slider under the rune cards) in one row at the top, with the Battlefields (a horizontal row) under it, or beside it when the panel is wide enough for both, and a main-deck grid of comfortably sized cards that reflows with the panel width instead of many tiny columns. The viewer's equal half of the desktop workspace SHALL be wide enough for this layout.
 
 #### Scenario: Legend and Champion share the top row
 

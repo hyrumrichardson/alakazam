@@ -1,0 +1,163 @@
+/* Printed deck labels, after the user's LaTeX labels (PBBLabels): real sizes in
+ * cm and pt, so what the page shows is what the printer cuts. Paper is white
+ * and ink black; the site's tokens are for screens and stay out of here. */
+
+.preview {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 1.5rem;
+	margin-top: 1.25rem;
+	overflow-x: auto;
+}
+
+/* US Letter, a hair short so no browser rounds it into a second page. */
+.sheet {
+	display: grid;
+	grid-template-columns: repeat(4, 5cm);
+	grid-template-rows: repeat(2, 12cm);
+	justify-content: center;
+	flex: none;
+	width: 21.59cm;
+	height: 27.9cm;
+	margin-inline: auto;
+	padding-top: 1cm;
+	background: white;
+	color: black;
+	font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* Neighbours share an edge: each label reaches one line width into the next. */
+.label {
+	display: flex;
+	margin: 0 -1px -1px 0;
+	border: 1px dashed gray;
+}
+
+.label[data-wide] {
+	grid-column: span 2;
+}
+
+.cell {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	padding: 0.35cm 0.2cm 0;
+	text-align: center;
+}
+
+.cell + .cell {
+	border-left: 1px dashed gray;
+}
+
+.top {
+	height: 3.7cm;
+}
+
+.name {
+	font-size: var(--name-size);
+	font-weight: 900;
+	line-height: 1.25;
+}
+
+.title {
+	font-size: 10pt;
+	line-height: 1.25;
+	color: #404040;
+}
+
+.colors {
+	display: flex;
+	justify-content: center;
+	gap: 0.25cm;
+	margin-top: 0.15cm;
+}
+
+.colors img {
+	width: 0.85cm;
+	height: 0.85cm;
+	object-fit: contain;
+}
+
+.archetype {
+	margin-top: 0.1cm;
+	font-size: 11pt;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.ratings {
+	margin: 0.45cm 0.3cm 0;
+	font-size: 9pt;
+}
+
+.ratings > div {
+	display: flex;
+	justify-content: space-between;
+	border-bottom: 1px solid #bbb;
+	padding-block: 0.06cm;
+}
+
+/* Centered in the bottom half, where a deck box window shows it. */
+.qr {
+	position: absolute;
+	top: 7.5cm;
+	left: 50%;
+	width: 3cm;
+	height: 3cm;
+	transform: translateX(-50%);
+}
+
+.panelTitle {
+	font-size: 13pt;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.keyCards {
+	margin-top: 0.15cm;
+	font-size: 9.5pt;
+	line-height: 1.25;
+}
+
+.keyCards li {
+	padding-block: 0.08cm;
+}
+
+.keyCards li + li {
+	border-top: 1px solid #bbb;
+}
+
+.tips {
+	margin-top: 0.45cm;
+	font-size: 8.5pt;
+	line-height: 1.3;
+}
+
+.tips ol {
+	margin-top: 0.1cm;
+	padding-left: 0.45cm;
+	list-style: decimal;
+	text-align: left;
+}
+
+.tips li + li {
+	margin-top: 0.12cm;
+}
+
+@media print {
+	.preview {
+		display: block;
+		margin: 0;
+		overflow: visible;
+	}
+
+	.sheet {
+		break-inside: avoid;
+	}
+
+	.sheet:not(:last-child) {
+		break-after: page;
+	}
+}

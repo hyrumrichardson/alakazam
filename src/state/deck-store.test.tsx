@@ -58,6 +58,15 @@ describe('library actions', () => {
 		expect(s().library).toEqual([]);
 	});
 
+	it('an imported list is saved as a new deck of its own', () => {
+		const { s } = storeWith();
+		const list = { ...s().create('Fox', 'fox'), id: '' };
+		const deck = s().importDeck(list);
+		expect(deck.id).not.toBe('');
+		expect(s().library).toHaveLength(2);
+		expect(s().library.find((d) => d.id === deck.id)?.legend).toEqual([{ card: 'fox', qty: 1 }]);
+	});
+
 	it('the storage warning is taken once, on load', () => {
 		const { s, store } = storeWith(true);
 		expect(s().problem).toMatch(/not being saved/);
